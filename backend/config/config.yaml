@@ -23,6 +23,9 @@ preprocessing:
   remove_extra_whitespace: true
   strip_html_tags: true
   min_chunk_length: 50
+  multimodal_pdf_fallback: false     # Optional: use Gemini Vision for sparse (<50 char) PDF pages
+  multimodal_min_page_chars: 50
+  multimodal_vision_model: "gemini-2.0-flash"
 
 chunking:
   chunk_size: 512          # Target characters per chunk

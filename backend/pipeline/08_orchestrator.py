@@ -116,7 +116,18 @@ class IngestionPipeline:
         emb_cfg = config.get("models", {}).get("embedding", {})
 
         supported_exts = prep_cfg.get("supported_extensions", [".txt", ".pdf", ".md", ".docx", ".html", ".htm"])
-        self.connector = DocumentConnector(supported_extensions=supported_exts)
+        multimodal_env = os.getenv("MULTIMODAL_INGEST_ENABLED")
+        multimodal_flag = (
+            multimodal_env.strip().lower() in ("1", "true", "yes")
+            if multimodal_env is not None and multimodal_env.strip() != ""
+            else bool(prep_cfg.get("multimodal_pdf_fallback", False))
+        )
+        self.connector = DocumentConnector(
+            supported_extensions=supported_exts,
+            multimodal_fallback=multimodal_flag,
+            min_page_chars=int(prep_cfg.get("multimodal_min_page_chars", 50)),
+            vision_model=prep_cfg.get("multimodal_vision_model", "gemini-2.0-flash"),
+        )
         self.pg_connector = PostgreSQLConnector()
         self.preprocessor = DocumentPreprocessor(
             strip_html=prep_cfg.get("strip_html_tags", True),
