@@ -1,134 +1,215 @@
-Agentic RAG Platform — Engineering Handoff
-Owner: Engineering Team
-Status: Production-Ready
-Stack: Python 3.11 / Flask · React 19 / TypeScript / Vite
-Last Updated: 2026-09-24
+# OrionSoft Agentic RAG Platform — Engineering & Operational Handoff Document
 
-1. What This Is
-An enterprise-grade Agentic RAG platform that answers user queries by autonomously routing across four evidence sources — internal knowledge (hybrid dense + sparse retrieval), Google Drive workspaces, a sandboxed AST calculator, and authoritative web search — with strict anti-exfiltration, RBAC, and observable evidence gating.
+**Document Version:** 1.2.0  
+**Last Updated:** December 2026  
+**Target Environment:** Production (Linux VM + Nginx + Gunicorn)  
+**Public API Endpoint:** `https://api.example.com`  
+**Frontend Widget Portal:** `https://widget.example.com`  
 
-Design principles: Zero client-side secrets · Deterministic over probabilistic where possible · Transparent confidence labels over fake percentages · Negative abstention over hallucination.
+---
 
-2. Decision Flow (One Diagram)
-text
-Query → Intent Router → Evidence Retrieval → Evidence Evaluation
-                                                    │
-                                    ┌───────────────┴───────────────┐
-                                 SUFFICIENT                     INSUFFICIENT
-                                    │                               │
-                          Grounded Synthesis              Fallback Selection
-                          (Citation-bound)         ┌──────────┬─────────┬──────────┐
-                                    │              │          │         │          │
-                                    │          Calculator  Drive    Web Search  Abstain
-                                    │              │          │         │          │
-                                    └──────────────┴──────────┴─────────┴──────────┘
-                                                    │
-                                    Pydantic Contract Validation → Response
-3. Core Components (Ownership Map)
-Module	Responsibility	Key Entry Point
-pipeline/agent_router.py	Intent classification + anti-exfiltration gate	Route resolution
-pipeline/evidence_evaluator.py	Rerank logits, term coverage, conflict detection → SUFFICIENT / PARTIAL / INSUFFICIENT / CONFLICTING	evaluate()
-pipeline/structured_contract.py	Pydantic AgentResponseContract + auto-repair	validate_or_repair_response()
-pipeline/06_hybrid_retrieval.py	Dense (MiniLM-L6) + BM25Okapi fused via RRF (k=60), then cross-encoder rerank	hybrid_search()
-pipeline/tools/calculator.py	AST-only evaluator (whitelist: Add Sub Mult Div Mod Pow). No eval/exec	safe_eval()
-pipeline/tools/google_drive.py	OAuth/Service Account, MD5 checksum sync, ACL gating	sync(), check_access()
-pipeline/tools/web_search.py	Domain-authority-ranked fallback	search()
-pipeline/08_orchestrator.py	End-to-end pipeline composition	run_query()
-app.py	Flask REST + static React host (port 5000)	—
-4. Get Running (5 Minutes)
-powershell
-# 1. Backend
-cd D:\Agentic-RAG
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+## 1. System Overview & Architecture
 
-# 2. Frontend (only needed if modifying UI)
-cd frontend && npm install && npm run build && cd ..
+The OrionSoft Agentic RAG Platform is a production-grade enterprise conversational engine delivering **zero-hallucination knowledge retrieval**, **deterministic arithmetic evaluation**, and **automated lead qualification**.
 
-# 3. Serve
-python app.py
-# → http://localhost:5000
-Config: config/config.yaml holds hyperparameters, model IDs, index paths, top-k values. Reload requires server restart.
+### Architectural Core
+1. **Autonomous Multi-Path Router**: Categorizes incoming queries across internal RAG, deterministic AST calculation, curated external web search, and abstention (`AgentRouter`).
+2. **Smart Conversational & Booking Router**: Tolerates colloquial phrasing and common typos (e.g. `"ook me call"`, `"book me call"`, `"call me"`, `"talk to sales"`), immediately triggering high-intent discovery call flows without pushy rephrase loops.
+3. **Pure English Guardrail Enforcement**: Sanitizes output and suggested follow-up pills, stripping non-English/Hinglish tokens (`"kaam"`, `"karta"`, `"sakta"`, `"bana"`, `"dete"`, etc.).
+4. **Anti-Exfiltration Gate**: Enforces strict boundaries on confidential internal terms (salaries, internal policies, strategic roadmaps), preventing prompt-injection leaks to external tools.
+5. **Hybrid Dense + Sparse Retrieval**: Dual-indexes company knowledge using `all-MiniLM-L6-v2` dense vectors (`numpy` cosine similarity in `VectorStore`) and `BM25Okapi` lexical tokens, fused with Reciprocal Rank Fusion (RRF).
+6. **Cross-Encoder Reranker**: Employs `cross-encoder/ms-marco-MiniLM-L-6-v2` to score query-chunk cross-attention, eliminating false positives before LLM generation.
+7. **Deterministic AST Math Engine**: Compiles numerical questions into isolated Python Abstract Syntax Trees (`ast.AST`) with `eval()` and `exec()` banned.
+8. **Rule 6 Negative Abstention**: Automatically declines to speculate when document evidence is insufficient or conflicting.
+9. **Lead Dispatch & Calendar Invites**: Delivers real-time email notifications on new leads, lead updates, and discovery calls via SMTP (with Resend API fallback), generating 1-click Google Calendar, Outlook, and `.ics` meeting invites.
 
-5. API Surface (Contract-Bound)
-Method	Endpoint	Purpose
-POST	/api/query	Main agentic query → AgentResponseContract
-POST	/api/trace/query	Same, returns full pipeline trace
-GET	/api/integrations/google-drive/status	Connection + sync state
-POST	/api/integrations/google-drive/{connect,disconnect,sync,sources}	Drive lifecycle
-POST	/api/evaluations/run	Trigger 15-case benchmark
-GET	/api/evaluations/latest	Latest report + confusion matrix
-GET	/api/tools · POST /api/tools/<id>/toggle	Tool registry control
-GET	/api/health	Liveness + model provider state
-Request/response shape: see README §"Sample Query Request & Response Contract" — the AgentResponseContract is the single source of truth for all client integrations.
+---
 
-6. Verification Gates
-Unit + integration (fast):
+## 2. Production Infrastructure Specification
 
-powershell
-python -m pytest tests/ -v   # 14 tests, ~0.6s
-Decision-quality benchmark (authoritative):
+| Component | Specification | Location / Command |
+| :--- | :--- | :--- |
+| **Server Host** | Ubuntu 24.04 LTS Cloud VM | IP: `<SERVER_IP>` |
+| **App Directory** | `/home/deploy/Agentic-Rag-backend-` | Deploy User: `deploy` |
+| **Python VirtualEnv** | Python 3.11+ Virtual Environment | `/home/deploy/Agentic-Rag-backend-/.venv` |
+| **App Server (WSGI)** | Gunicorn (1 worker, 2 threads, 120s timeout; set in orion-rag.service) | Bound to `127.0.0.1:5000` |
+| **Process Manager** | Systemd Service (`orion-rag.service`) | `/etc/systemd/system/orion-rag.service` |
+| **Reverse Proxy** | Nginx with SSL (Let's Encrypt / Certbot) | `/etc/nginx/sites-available/api.example.com` |
+| **Public API Domain** | `https://api.example.com` | DNS A Record pointing to `<SERVER_IP>` |
+| **Swap Memory** | 2.0 GB Swapfile (`/swapfile`) | Prevents OOM-killer termination during model loads |
 
-powershell
-python evaluation/run_eval.py
-Signal	Value	Gate
-Overall pass rate	15/15	≥ 90%
-Route accuracy	100%	≥ 95%
-Unnecessary-tool rate	0%	≤ 5%
-Abstention correctness	100%	= 100%
-Structured output validity	100%	= 100%
-Avg latency	~575 ms	≤ 1500 ms
-Confusion matrix: perfect 5×5 diagonal across internal_rag · google_drive · web_search · calculator · abstain.
+---
 
-7. Security Guarantees (Do Not Regress)
-No client-side secrets — Service Account keys, OAuth secrets stay server-side.
+## 3. Configuration & Environment Variables (`.env`)
 
-Anti-exfiltration — Internal topics (salaries, probation, budgets) never leak to web search, even under adversarial prompts.
+Configuration is stored in `/home/deploy/Agentic-Rag-backend-/.env`. This file is intentionally excluded from Git for security.
 
-AST sandbox — Arithmetic via whitelisted AST nodes only; __import__, open, lambda, os.system rejected pre-execution.
+```ini
+# ── Server & Runtime ──
+PORT=5000
+APP_ENV=production
+LOG_LEVEL=INFO
+APP_VERSION=1.1.0
+ALLOWED_ORIGINS=https://widget.example.com,https://www.example.com
 
-RBAC on Drive — Live ACL check per document; restricted board/exec records filtered by role.
+# ── Email & Notification Configuration ──
+EMAIL_FROM=OrionSoft AI <noreply@example.com>
+EMAIL_REPLY_TO=sales@example.com
 
-Negative abstention (Rule 6) — No grounded source → explicit refusal, never hallucination.
+# Comma-separated sales alert recipients (stored in .env only):
+SALES_NOTIFICATION_EMAIL=sales@example.com
 
-Any PR touching calculator.py, google_drive.py, or agent_router.py requires review by two engineers.
+# Standard SMTP Configuration:
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=smtp-sender@example.com
+SMTP_PASSWORD=<app-password-never-commit>
+SMTP_USE_TLS=true
 
-8. Repository Layout (Condensed)
-text
-Agentic-RAG/
-├── app.py                       # Flask server
-├── main.py                      # CLI entry
-├── config/config.yaml           # Hyperparameters
-├── pipeline/                    # 8-step pipeline + tools/ + router + evaluator
-│   ├── 01..08_*.py              # ingestion → orchestrator
-│   └── tools/                   # calculator · google_drive · web_search
-├── evaluation/                  # 15-case benchmark + confusion matrix
-├── tests/                       # pytest suite
-├── frontend/                    # React 19 + Vite (dist/ served by Flask)
-├── data/{raw,processed,indices}/# Sources, chunks, vector + BM25 + Drive state
-└── results/                     # Latest benchmark JSONs
-9. Frontend Surfaces (React Dashboard)
-Chat Workspace — streaming answers, route badges ([Internal RAG], [Google Drive], [Safe Calculator], [Web Search], [Abstained]), categorized collapsible sources, slide-out source preview.
+# Resend API Key (Optional secondary fallback):
+RESEND_API_KEY=
 
-Drive Integration Panel — status, last sync, doc count, "Sync Now", source scoping modal.
+# ── Neural Generation & LLM Providers ──
+GEMINI_API_KEY=your_gemini_key
+GROQ_API_KEY=your_groq_key
+OPENAI_API_KEY=your_openai_key
 
-Evaluation View — interactive 5×5 confusion matrix + 10-metric cards + case inspector.
+# ── Persistence ──
+DATABASE_URL=postgresql://...supabase.co...
+RAG_DB_PATH=data/app.db
+```
 
-Debug Trace Inspector — per-stage latency, I/O, rationale.
+> [!NOTE]
+> `email_service.py` strips spaces from `SMTP_PASSWORD`. Set `SMTP_USER`, `SMTP_PASSWORD`, and `SALES_NOTIFICATION_EMAIL` in `.env` (or configure `RESEND_API_KEY`); otherwise no email is dispatched.
 
-10. Known Boundaries / Next Steps
-Web search authority list is hardcoded in web_search.py — extend via config if needed.
+---
 
-Drive sync is incremental (MD5) but not realtime — webhook/push notification is the natural next step.
+## 4. Deployment & Operations Runbook
 
-Benchmark suite covers 15 cases; expand with domain-specific adversarial cases per tenant before prod rollout.
+### Method 1: Safe One-Line Deploy Command (Recommended)
+Paste this single chained command in the Droplet Console:
+```bash
+cd /home/deploy/Agentic-Rag-backend- && git pull origin main && sudo systemctl restart orion-rag.service
+```
 
-Confidence labels are intentionally qualitative — do not surface numeric confidence_score to end users without calibration study.
+### Method 2: Using the Makefile Target
+```bash
+cd /home/deploy/Agentic-Rag-backend- && make deploy
+```
 
-11. On-Call Cheat Sheet
-Symptom	First check
-Query returns abstain unexpectedly	/api/trace/query → evidence_evaluation stage
-Drive sources missing	/api/integrations/google-drive/status → last sync + ACL scope
-Latency spike	results/latency_benchmark.json vs /api/tools per-tool metrics
-Route misclassification	evaluation/run_eval.py → confusion matrix off-diagonal
-Contract violation	Server logs from validate_or_repair_response()
+### Method 3: Automated Update Script
+```bash
+cd /home/deploy/Agentic-Rag-backend- && ./update.sh
+```
+
+---
+
+## 5. Verification & Service Health Checks
+
+### Check Systemd Service Status
+```bash
+systemctl status orion-rag.service --no-pager
+```
+*Expected: `active (running)` in green.*
+
+### Check Internal HTTP Loopback
+```bash
+curl -I http://127.0.0.1:5000/api/health
+```
+*Expected: `HTTP/1.1 200 OK`.*
+
+### Check Public HTTPS Production Endpoint
+```bash
+curl -s https://api.example.com/api/health
+```
+*Expected output:*
+```json
+{
+  "drive_sync_configured": true,
+  "index_version": "20260928T120000Z-abcd1234",
+  "knowledge_chunks": 120,
+  "last_sync": "2026-09-28T12:00:00+00:00",
+  "last_website_sync": null,
+  "provider": "gemini",
+  "status": "ok",
+  "uptime_s": 120,
+  "version": "1.1.0",
+  "website_sync_configured": true
+}
+```
+
+---
+
+## 6. Daily Service Control Commands
+
+```bash
+# Restart backend service:
+sudo systemctl restart orion-rag.service
+
+# Stream live backend execution logs:
+journalctl -u orion-rag.service -f -n 50
+
+# Restart Nginx web server:
+sudo systemctl reload nginx
+
+# Check listening ports:
+ss -tulpn | grep 5000
+```
+
+---
+
+## 7. Troubleshooting & Failure Recovery
+
+### 1. Chatbot shows "Failed to fetch" in browser
+* **Root Cause**: Gunicorn service stopped or crashed on port 5000, causing Nginx to return `502 Bad Gateway`.
+* **Fix**:
+  ```bash
+  fuser -k 5000/tcp || true
+  sudo systemctl restart orion-rag.service
+  ```
+
+### 2. "Out of Memory" (OOM) Termination
+* **Root Cause**: `SentenceTransformer` and `CrossEncoder` models require ~0.8 GB of RAM during weight loading.
+* **Fix**: Ensure swapfile is active:
+  ```bash
+  swapon --show
+  # If inactive, allocate 2GB swap:
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  ```
+
+### 3. Lead Notifications & Booking Alerts
+* **Recipients**: Configured via `SALES_NOTIFICATION_EMAIL` in `.env` (comma-separated).
+* **Triggers**:
+  - `POST /api/public/lead` (New prospect submission)
+  - `POST /api/public/lead` (Lead update from chat handoff)
+  - `POST /api/public/intent` (Discovery call booking request)
+
+---
+
+## 8. Website Integration & Embed Options
+
+### Option A: Standard 1-Line Script Tag
+Paste right before the closing `</body>` tag on any CMS (WordPress, Webflow, Shopify, custom HTML):
+```html
+<script src="https://widget.example.com/widget-loader.js" async></script>
+```
+
+### Option B: Isolated iFrame Embed
+```html
+<iframe 
+  src="https://widget.example.com/widget" 
+  style="width: 100%; height: 700px; border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);"
+  title="OrionSoft AI Assistant">
+</iframe>
+```
+
+---
+
+## 9. Handoff Checklist & Sign-Off
+
+- [x] Smart booking intent handles typos (`"ook me call"`, `"book me call"`, `"call me"`) with zero rephrase loops
+- [x] Pure English enforcement active on all responses and suggested pill questions
+- [x] Real-time sales alerts delivered via SMTP (with Resend API fallback)
+- [x] Nginx reverse proxy configured with TLS (`api.example.com`)
+- [x] Systemd persistent watchdog service active (`orion-rag.service`)
+- [x] Public health endpoint returning HTTP 200 OK

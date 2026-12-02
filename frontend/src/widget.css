@@ -430,7 +430,7 @@ select {
   color: #16a34a;
 }
 
-.os-solution-card button,
+.os-solution-card > button,
 .os-lead-submit {
   display: flex;
   width: 100%;
@@ -448,16 +448,120 @@ select {
   transition: background 150ms ease, transform 150ms ease;
 }
 
-.os-solution-card button:hover,
+.os-solution-card > button:hover,
 .os-lead-submit:hover:not(:disabled) {
   transform: translateY(-1px);
   background: #3b82f6;
 }
 
-.os-solution-card button svg,
+.os-solution-card > button svg,
 .os-lead-submit svg {
   width: 14px;
   height: 14px;
+}
+
+.os-booking-card {
+  margin: 8px 0 8px 37px;
+  padding: 15px;
+}
+
+.os-booking-card h2 {
+  margin: 6px 0 3px;
+  font-size: 15px;
+}
+
+.os-booking-card > p {
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.os-booking-form {
+  display: grid;
+  gap: 9px;
+}
+
+.os-booking-form input {
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  outline: 0;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.os-booking-form input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+}
+
+.os-booking-form__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 11px;
+}
+
+.os-booking-form__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.os-booking-form__submit,
+.os-booking-form__cancel {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.os-booking-form__submit {
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid #1d4ed8;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  box-shadow: 0 3px 8px rgb(37 99 235 / 20%);
+}
+
+.os-booking-form__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  box-shadow: 0 5px 12px rgb(37 99 235 / 24%);
+}
+
+.os-booking-form__submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.os-booking-form__submit svg {
+  width: 15px;
+  height: 15px;
+}
+
+.os-booking-form__cancel {
+  flex: 0 0 auto;
+  padding: 0 13px;
+  border: 1px solid #dbe3ef;
+  background: #fff;
+  color: #475569;
+}
+
+.os-booking-form__cancel:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #1e293b;
 }
 
 .os-lead-card {
@@ -634,7 +738,8 @@ select {
   gap: 10px;
 }
 
-.os-lead-gate__form label {
+.os-lead-gate__form label,
+.os-lead-gate__phone-field {
   display: grid;
   gap: 5px;
   color: #475569;
@@ -654,6 +759,35 @@ select {
   font-size: 13px;
   line-height: 1.4;
   transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.os-lead-gate__phone {
+  display: flex;
+  gap: 8px;
+}
+
+.os-lead-gate__phone select {
+  width: 120px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  outline: 0;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.os-lead-gate__phone input {
+  min-width: 0;
+  flex: 1;
+}
+
+.os-lead-gate__phone select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
 }
 
 .os-lead-gate__form input:focus {
@@ -914,5 +1048,50 @@ select {
 
   .os-chat-messages {
     scroll-behavior: auto;
+  }
+}
+
+/* When embedded inside the widget iframe, fill 100% of the container */
+body.is-iframe .os-widget-root {
+  position: static;
+  width: 100%;
+  height: 100%;
+}
+
+body.is-iframe .os-chat-window {
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The main site opens directly into the visitor chat. */
+body.is-standalone {
+  background: #e9eef6;
+}
+
+body.is-standalone .os-chat-window {
+  right: 50%;
+  bottom: 50%;
+  width: min(580px, calc(100vw - 32px));
+  height: min(760px, calc(100vh - 32px));
+  transform: translate(50%, 50%);
+  animation: none;
+}
+
+@media (max-width: 520px) {
+  body.is-standalone .os-chat-window {
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border: 0;
+    border-radius: 0;
+    transform: none;
   }
 }

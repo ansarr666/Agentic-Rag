@@ -47,6 +47,10 @@ data/indices/*
 !data/indices/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+backend/data/indices/*
+!backend/data/indices/.gitkeep
+backend/data/processed/*
+!backend/data/processed/.gitkeep
 
 # Additional env files
 .env.local
@@ -62,3 +66,23 @@ frontend/dist/
 # User data (verify before committing)
 data/conversations.json
 data/leads.json
+backend/data/conversations.json
+backend/data/leads.json
+backend/data/indices/google_drive_state.json
+backend/data/*.db*
+*.db
+data/*.db
+*.db-wal
+*.db-shm
+data/*.db-wal
+data/*.db-shm
+
+
+# Knowledge sync caches, locks, and service account credentials
+backend/data/drive/
+backend/data/website/
+backend/data/locks/
+backend/secrets/
+*service-account*.json
+frontend/.env
+frontend/.env.local

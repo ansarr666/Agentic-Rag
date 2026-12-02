@@ -1,0 +1,68 @@
+name: Deploy to Production Droplet
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy to DigitalOcean Droplet
+    runs-on: ubuntu-latest
+
+    steps:
+      # Says what is wrong with the secrets without printing them.
+      - name: Check deploy secrets
+        env:
+          KEY: ${{ secrets.DROPLET_SSH_KEY }}
+          HOST: ${{ secrets.DROPLET_HOST }}
+          USERNAME: ${{ secrets.DROPLET_USER }}
+        run: |
+          [ -n "$HOST" ] || { echo "DROPLET_HOST is empty or missing"; exit 1; }
+          [ -n "$USERNAME" ] || { echo "DROPLET_USER is empty or missing"; exit 1; }
+          [ -n "$KEY" ] || { echo "DROPLET_SSH_KEY is empty or missing"; exit 1; }
+          echo "DROPLET_SSH_KEY has $(printf '%s\n' "$KEY" | wc -l) lines and $(printf '%s' "$KEY" | wc -c) characters"
+          if printf '%s' "$KEY" | grep -q '^ssh-ed25519'; then
+            echo "DROPLET_SSH_KEY holds the PUBLIC key (ssh-ed25519 ...). Paste the private key file instead."; exit 1
+          fi
+          printf '%s' "$KEY" | grep -q -- '-----BEGIN OPENSSH PRIVATE KEY-----' || { echo "DROPLET_SSH_KEY has no BEGIN OPENSSH PRIVATE KEY line"; exit 1; }
+          printf '%s' "$KEY" | grep -q -- '-----END OPENSSH PRIVATE KEY-----' || { echo "DROPLET_SSH_KEY has no END line (cut off?)"; exit 1; }
+          echo "Secrets look fine."
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DROPLET_HOST }}
+          username: ${{ secrets.DROPLET_USER }}
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          port: 22
+          script: |
+            set -e
+            echo "==> Deploying Agentic RAG Backend to Production..."
+            cd /home/deploy/Agentic-Rag-backend-
+
+            # Stash any local uncommitted files to prevent pull conflicts
+            git stash
+            git pull --ff-only origin main
+
+            # Install any new dependencies if requirements changed (no cache: the droplet has 1 GB RAM)
+            .venv/bin/pip install --no-cache-dir -r requirements.txt --quiet
+
+            # Restart through systemd only (allowed without a password by deploy/sudoers-orion-rag,
+            # installed once on the server). No pkill: its pattern would match this script's own shell.
+            echo "==> Restarting orion-rag.service..."
+            sudo -n /usr/bin/systemctl restart orion-rag.service
+
+            # Models take a while to load: wait up to 3 minutes, fail the deploy if it never answers.
+            echo "==> Waiting for health check..."
+            for i in $(seq 1 36); do
+              if curl -fsS http://127.0.0.1:5000/api/health; then
+                echo ""
+                echo "==> Deployment complete."
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "==> Health check failed. Recent service log:"
+            journalctl -u orion-rag.service -n 50 --no-pager || true
+            exit 1

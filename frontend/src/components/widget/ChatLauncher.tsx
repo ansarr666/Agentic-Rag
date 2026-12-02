@@ -1,4 +1,4 @@
-import { MessageCircle, Sparkles } from 'lucide-react';
+import { MessageCircle, Bot } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
@@ -19,7 +19,7 @@ export function ChatLauncher({ isOpen, showLabel, onClick }: Props) {
       aria-controls="orionsoft-chat-window"
     >
       <span className="os-launcher__icon">
-        {isOpen ? <MessageCircle aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+        {isOpen ? <MessageCircle aria-hidden="true" /> : <Bot aria-hidden="true" />}
       </span>
       <span className={`os-launcher__label ${expanded ? 'is-visible' : ''}`}>
         OrionSoft AI

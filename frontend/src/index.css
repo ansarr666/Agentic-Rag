@@ -17,12 +17,6 @@ body {
   overflow-x: hidden;
 }
 
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
 /* Custom sleek light scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

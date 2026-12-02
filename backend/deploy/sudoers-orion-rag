@@ -1,0 +1,3 @@
+# Lets the deploy user (used by GitHub Actions) stop/start/restart the chatbot, nothing else.
+# Install on the server as root:  install -m 440 deploy/sudoers-orion-rag /etc/sudoers.d/orion-rag && visudo -c
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl stop orion-rag.service, /usr/bin/systemctl start orion-rag.service, /usr/bin/systemctl restart orion-rag.service

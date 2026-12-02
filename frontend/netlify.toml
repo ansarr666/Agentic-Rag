@@ -1,0 +1,30 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Pretty URL rewrites for chatbot entry points
+[[redirects]]
+  from = "/widget"
+  to = "/widget.html"
+  status = 200
+
+[[redirects]]
+  from = "/widget/*"
+  to = "/widget.html"
+  status = 200
+
+[[redirects]]
+  from = "/demo"
+  to = "/demo.html"
+  status = 200
+
+[[redirects]]
+  from = "/demo/*"
+  to = "/demo.html"
+  status = 200
+
+# Default fallback to chatbot
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

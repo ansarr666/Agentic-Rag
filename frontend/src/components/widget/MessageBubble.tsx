@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import type { ChatMessage } from './types';
 
 function renderLine(line: string, index: number) {
@@ -15,7 +15,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
 
   return (
     <article className={`os-message-row ${isUser ? 'is-user' : ''}`} aria-label={`${isUser ? 'You' : 'OrionSoft AI'} said`}>
-      {!isUser && <span className="os-ai-mark"><Sparkles aria-hidden="true" /></span>}
+      {!isUser && <span className="os-ai-mark"><Bot aria-hidden="true" /></span>}
       <div className={`os-message-bubble ${message.tone === 'error' ? 'is-error' : ''}`}>
         {message.content.split('\n').map(renderLine)}
       </div>

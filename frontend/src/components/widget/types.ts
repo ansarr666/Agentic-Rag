@@ -20,8 +20,9 @@ export interface SuggestedQuestion {
 export interface LeadGateData {
   name: string;
   email: string;
+  countryCode: string;
   phone: string;
-  company: string;
+  company?: string;
 }
 
 export interface LeadCaptureResult {

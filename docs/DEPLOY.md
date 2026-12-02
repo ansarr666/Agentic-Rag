@@ -1,79 +1,37 @@
-# Deployment
+# Separate deployment
 
-The app ships as a single Docker image: Flask behind gunicorn, the prebuilt React frontend
-(`frontend/dist/`), the search indices (`data/indices/`) and both ML models baked in.
-No model downloads happen at startup.
+The repository has two independent applications. `backend/` contains Flask, RAG models, search indices, and data. `frontend/` contains the static React visitor site and widget. The frontend calls the backend's existing `/api/*` routes.
 
-## 1. Environment variables
+## Backend
 
-Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
+1. Set secrets and configuration as environment variables, or copy `backend/.env.example` to `backend/.env`. Keep `backend/.env` out of source control and the frontend build.
+2. Set `ALLOWED_ORIGINS` to the deployed frontend origin, without a trailing slash. Use commas for multiple origins. For local development use `http://localhost:5173`; the Docker frontend uses `http://localhost:8080`.
+3. Set `DATABASE_URL` to Supabase PostgreSQL when visitor records should be stored there. The SQLite fallback and search indices use `backend/data/`.
 
-| Variable | Required | Used for |
-|---|---|---|
-| `GEMINI_API_KEY` | **Yes** (with the default `gemini` provider) | LLM answers. Without it the built-in Grounded Generator answers instead. |
-| `RAG_API_KEY` | **Yes in production** | Protects the internal API. **If empty, the API accepts unauthenticated requests.** |
-| `PORT` | No (default `5000`) | Port gunicorn listens on. |
-| `APP_VERSION` | No (default `1.0.0`) | Reported by `/api/health`. |
-| `WEB_CONCURRENCY` | No (default `2`) | gunicorn workers. Each loads its own models (~0.5 GB RAM). |
-| `GUNICORN_THREADS` | No (default `4`) | Threads per worker. |
-| `GROQ_API_KEY` | Only if `models.llm.provider` is `groq` | Groq LLM. |
-| `OPENAI_API_KEY` | Only if the provider is `openai` | OpenAI LLM / embeddings. |
-| `DATABASE_URL` | Only for PostgreSQL ingestion | Optional document source. |
-| `RATE_LIMIT_DEFAULT` | No (default `100/hour`) | Per-IP limit for every `/api/*` route (the health check is exempt). |
-| `RATE_LIMIT_QUERY` | No (default `20/minute`) | Per-IP limit for `/api/query`. |
-| `RATE_LIMIT_STORAGE_URI` | **Yes with >1 worker or >1 instance** | Default `memory://` counts per gunicorn worker, so 2 workers allow up to 2× the limit. Use a shared store, e.g. `redis://host:6379`. |
-| `TRUSTED_PROXY_COUNT` | **Yes behind a load balancer** (usually `1`) | Trust `X-Forwarded-For` from that many proxies. Without it, every client shares the proxy's IP and its rate limit. |
-| `ALLOWED_ORIGINS` | No | Comma-separated origins allowed to call `/api/*` cross-origin. Unset = same-origin only. The chat widget runs in an iframe from this server, so it does not need this. |
-| `SENTRY_DSN` | No | Enables Sentry error reporting. Unset = skipped. |
-| `SENTRY_TRACES_SAMPLE_RATE` | No (default `0`) | Sentry performance tracing sample rate. |
-| `FLASK_ENV` | No (default `production`) | Reported to Sentry as the environment. |
-| `SECRET_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `DRIVE_FOLDER_ID` | Not yet | Reserved; no code reads these yet. |
+Run locally from `backend/`:
 
-Logs are JSON, one object per line on stdout, with `timestamp`, `level`, `request_id`,
-`endpoint`, `method`, `status` and `latency_ms` for each API request. Every response carries an
-`X-Request-ID` header; server errors return only `{"error": "Internal server error.", "request_id": ...}`
-and the full traceback goes to the logs (and Sentry, if enabled).
-
-## 2. Build
-
-```bash
-docker build -t agentic-rag .
+```powershell
+python -m pip install -r requirements.txt
+python app.py
 ```
 
-The image is about 1.75 GB (CPU-only PyTorch).
+Check `http://localhost:5000/api/health`. The backend Docker image builds with `docker build -t rag-backend ./backend` from the repository root. Persist `backend/data/` across deployments; it contains the search indices, and may contain local leads and conversations. The image excludes `.env`, local visitor records, SQLite files, and saved Google Drive tokens.
 
-## 3. Run
+## Frontend
 
-```bash
-docker run -p 5000:5000 --env-file .env agentic-rag
+Set `backendUrl` in `frontend/public/config.js` to the public backend origin, such as `https://api.example.com`. The site reads this one value at runtime. After deployment, update the served `config.js` file to change the backend URL without rebuilding the React bundle. Do not put API keys or database credentials in it.
+
+Run locally from `frontend/`:
+
+```powershell
+npm ci
+npm run dev
 ```
 
-The container runs as a non-root user and starts gunicorn through `start.py`
-(2 workers × 4 threads, 120 s timeout). The app is ready once the log shows
-`Agentic RAG Pipeline initialized and ready for queries.` (about 10–20 s).
+The site is at `http://localhost:5173`; `/widget` and `/demo` remain available. Build static files with `npm run build` and deploy `frontend/dist/` to a static host that serves `/widget` from `widget.html` and `/demo` from `demo.html`. The frontend Dockerfile and Nginx config provide this routing.
 
-> **Podman on Windows (WSL):** if `localhost:5000` does not respond, publish on the loopback
-> address instead: `-p 127.0.0.1:5000:5000`.
+## Local containers
 
-### Persistent data
+From the repository root, run `docker compose up --build`. The frontend is `http://localhost:8080` and the backend is `http://localhost:5000`. Compose mounts `frontend/public/config.js` into the frontend container so the backend URL remains editable, and mounts `backend/data/` to retain data.
 
-The app writes leads, conversations, the SQLite database, uploaded documents and rebuilt
-indices under `/app/data`, `/app/documents` and `/app/results`. These are lost when the
-container is removed unless you mount volumes, e.g. `-v ./data:/app/data`. A mounted
-`data/` replaces the one in the image, so it must contain `data/indices/`, and it must be
-writable by uid `10001`.
-
-## 4. Health check
-
-```
-http://localhost:5000/api/health
-```
-
-Returns HTTP 200:
-
-```json
-{"status": "ok", "version": "1.0.0", "uptime_s": 42, "provider": "gemini",
- "google_drive_connected": true, "api_key_secured": true}
-```
-
-The image also defines a Docker `HEALTHCHECK` against this endpoint (every 30 s, 90 s start period).
+The two folders can also be built and deployed separately. Keep the backend CORS origin and frontend `backendUrl` aligned.

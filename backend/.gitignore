@@ -1,0 +1,28 @@
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+data/*.db*
+data/leads.json
+data/conversations.json
+data/indices/
+data/processed/
+evaluation/results/
+documents/
+results/
+
+# Google Drive mirror and service account key (never commit the key)
+data/drive/
+secrets/
+*service-account*.json
+
+# Website crawl copies, manifest and sync lock files
+data/website/
+data/locks/

@@ -1,10 +1,17 @@
 services:
-  app:
-    build: .
+  backend:
+    build: ./backend
     ports:
       - "5000:5000"
     env_file:
-      - .env
+      - ./backend/.env
     volumes:
-      - ./data:/app/data
+      - ./backend/data:/app/data
+    restart: unless-stopped
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend/public/config.js:/usr/share/nginx/html/config.js:ro
     restart: unless-stopped

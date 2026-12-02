@@ -1,32 +1,38 @@
-# React + TypeScript + Vite
+# Agentic RAG frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19, TypeScript, and Vite UI for the OrionSoft visitor chat and embeddable widget. It calls the separate Flask backend through HTTP APIs. No backend Python source or server credentials are bundled here.
 
-Currently, two official plugins are available:
+## Run locally (Windows PowerShell)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+cd frontend
+npm ci
+Copy-Item .env.example .env.local
+# Edit .env.local: VITE_API_BASE_URL=http://localhost:5000
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open `http://localhost:5173/` for the standalone visitor chat, `/widget` for the iframe view, and `/demo` for the sample integration site. Start the backend separately on port 5000 with `ALLOWED_ORIGINS=http://localhost:5173`. The frontend needs only its backend URL; the backend owns all data and provider credentials.
+
+## Backend URL
+
+Set `VITE_API_BASE_URL` in `.env.local` for development or at build time. A deployed site can override the built value at runtime by serving `/config.js` with `window.__RAG_CONFIG__ = { backendUrl: 'https://your-backend-origin' };`. The checked-in `public/config.js` has an empty value and contains no deployment URL. Configure a full origin without a trailing `/api`; the API client appends paths such as `/api/public/conversation`.
+
+## Build and deploy
+
+```powershell
+npm run build
+npm run preview
+npm run lint
+npm test
+```
+
+`dist/` contains `index.html`, `widget.html`, `demo.html`, and assets. `Dockerfile` builds this frontend alone and serves it with Nginx. Set the backend URL before building (`docker build --build-arg VITE_API_BASE_URL=https://your-backend-origin .`) or replace `config.js` at deployment. Set the backend `ALLOWED_ORIGINS` to the frontend origin.
+
+To embed on another site, serve `widget-loader.js` from this frontend origin and include:
+
+```html
+<script src="https://your-frontend-origin/widget-loader.js"></script>
+```
+
+The loader creates an iframe to this frontend's `/widget`; the iframe calls the configured backend directly. Allow the frontend origin in backend CORS configuration.
