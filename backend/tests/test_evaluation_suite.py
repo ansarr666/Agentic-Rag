@@ -91,3 +91,17 @@ def test_decision_evaluator_gates_low_faithfulness_answers():
     res = DecisionEvaluator.evaluate_case(case, response)
     assert res.status == "FAIL"
     assert "faithfulness" in (res.failure_reason or "").lower() or "numeric" in (res.failure_reason or "").lower()
+
+
+def test_ablation_study_runs_all_five_stages_and_compresses_context(tmp_path):
+    """Ablation study evaluates all 5 stages and CCR reduces context chars vs expanded context."""
+    from evaluation.ablation_study import CONFIG_ORDER, run_ablation_study
+
+    out_file = tmp_path / "ablation_report.json"
+    report = run_ablation_study(output_path=out_file, lightweight=True)
+    assert out_file.exists()
+    rows = {r["config"]: r for r in report["results"]}
+    assert tuple(rows.keys()) == CONFIG_ORDER
+    assert rows["full_ccr_pipeline"]["avg_context_chars"] <= rows["hybrid_rerank_expand"]["avg_context_chars"]
+    assert rows["full_ccr_pipeline"]["distractor_noise_rate"] <= rows["hybrid_rrf"]["distractor_noise_rate"]
+

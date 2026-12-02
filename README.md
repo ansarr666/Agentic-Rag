@@ -163,10 +163,19 @@ npm test
 npm run build
 ```
 
-### Offline Evaluation Suite
+### Offline Evaluation & Ablation Suite
 ```powershell
 cd backend
-python evaluation/run_eval.py
+python evaluation/run_eval.py --offline
+python evaluation/ablation_study.py
 ```
-- `evaluation/run_eval.py` runs `DecisionEvaluator` against `evaluation/decision_test_cases.json` (15 scenario prompts) and `RetrievalEvaluator` against `evaluation/test_queries.json` (29 answerable + 1 unanswerable query), writing JSON reports to `backend/evaluation/results/`.
-- Note: Historical snapshots in `backend/evaluation/results/` reflect earlier pre-refactor runs (e.g., before Drive documents were merged into the local index); re-run `python evaluation/run_eval.py` after corpus or router changes to regenerate current numbers.
+- `evaluation/run_eval.py` runs `DecisionEvaluator` against `evaluation/decision_test_cases.json` (22 scenario & adversarial prompts) and `RetrievalEvaluator` against `evaluation/test_queries.json` (29 answerable + 1 unanswerable query, including `Chunk Concept Recall @ 3`), writing JSON reports to `backend/evaluation/results/`.
+- `evaluation/ablation_study.py` runs a 5-stage multi-document ablation across `ablation_corpus.json` (`all-MiniLM-L6-v2` + `ms-marco-MiniLM-L-6-v2`):
+
+| Pipeline Stage | Hit@3 | MRR | Concept Recall@3 | Noise Rate | Avg Context Chars | Faithfulness | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `dense_only` | 100.0% | 1.000 | 100.0% | 23.3% | 535 | 100.0% | 23.41 |
+| `hybrid_rrf` | 100.0% | 1.000 | 100.0% | 23.3% | 544 | 100.0% | 21.35 |
+| `hybrid_rerank` | 100.0% | 1.000 | 100.0% | 26.7% | 592 | 100.0% | 91.06 |
+| `hybrid_rerank_expand` | 100.0% | 1.000 | 100.0% | 33.3% | 833 | 100.0% | 50.98 |
+| `full_ccr_pipeline` | 100.0% | 1.000 | 100.0% | 0.0% | 222 | 100.0% | 69.32 |

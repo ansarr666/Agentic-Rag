@@ -32,11 +32,13 @@ jobs:
           KNOWLEDGE_SYNC_ENABLED: "false"
         run: python -m pytest tests/ -v
 
-      - name: Run offline evaluation benchmark
+      - name: Run offline evaluation & ablation benchmarks
         env:
           DATABASE_URL: ""
           KNOWLEDGE_SYNC_ENABLED: "false"
-        run: python evaluation/run_eval.py --offline
+        run: |
+          python evaluation/run_eval.py --offline
+          python evaluation/ablation_study.py --lightweight
 
   frontend:
     name: Frontend Lint, Test & Build

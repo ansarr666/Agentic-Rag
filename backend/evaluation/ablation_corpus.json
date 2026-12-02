@@ -1,0 +1,96 @@
+{
+  "documents": [
+    {
+      "doc_id": "hr_policy_2026.md",
+      "metadata": {"audience": ["employee", "admin"], "effective_date": "2026-08-01"},
+      "content": "OrionSoft Official HR & Leave Policy (Effective August 2026).\n\nProbation Notice Period: During the initial 3-month probation period, the employee notice period is strictly 15 calendar days. However, notice buyout is subject to written approval from both the Department Head and HR Director.\n\nPost-Confirmation Notice: Regular full-time engineers serve a 60-day notice period after probation confirmation.\n\nParental Leave: Full-time employees with over 12 months of tenure receive 16 weeks of paid parental leave."
+    },
+    {
+      "doc_id": "security_sla_v2.md",
+      "metadata": {"audience": ["prospect", "admin"], "effective_date": "2026-06-01"},
+      "content": "OrionSoft Enterprise Security & SLA Addendum.\n\nCompliance Certifications: OrionSoft infrastructure maintains SOC2 Type II attestation and ISO-27001 controls across production clusters (Control Profile SEC-SOC2-2026).\n\nIncident Response SLA: For Severity P1 production outages, initial engineering response time is 15 minutes with 99.95% monthly uptime guarantee. Except during pre-announced Sunday maintenance windows of up to 2 hours.\n\nData Encryption: All tenant data is encrypted using AES-256 at rest and TLS 1.3 in transit."
+    },
+    {
+      "doc_id": "cloud_pricing_tiers.md",
+      "metadata": {"audience": ["prospect", "admin"], "effective_date": "2026-09-01"},
+      "content": "OrionSoft Managed Cloud & Support Pricing Guide.\n\nStarter Tier (SKU-CLD-101): Designed for early-stage MVPs at $1,200/month including basic monitoring and weekday support.\n\nEnterprise Tier (SKU-ENT-409): Dedicated Kubernetes cluster management at $4,800/month with 24/7 SRE rotation and private VPC peering. However, custom compliance audits under HIPAA or FedRAMP incur a separate onboarding assessment fee of $2,500.\n\nDiscount Policy: Annual prepaid contracts receive a 12% platform discount."
+    },
+    {
+      "doc_id": "travel_expense_policy.md",
+      "metadata": {"audience": ["employee", "admin"], "effective_date": "2026-05-01"},
+      "content": "Corporate Travel & Baggage Reimbursement Policy.\n\nDomestic Air Travel: Employees flying on domestic routes are reimbursed for economy class tickets and up to 15kg checked baggage allowance. However, excess baggage fees apply unless transporting approved demo hardware.\n\nInternational Air Travel: For international client trips exceeding 6 hours, employees are eligible for premium economy and 30kg checked baggage allowance.\n\nPet & Personal Cargo: Personal pets or non-business cargo shipments are never reimbursed by OrionSoft."
+    },
+    {
+      "doc_id": "mobile_engineering.md",
+      "metadata": {"audience": ["prospect", "admin"], "effective_date": "2026-07-01"},
+      "content": "OrionSoft Mobile & On-Demand App Engineering.\n\nNative & Cross-Platform: We build iOS and Android applications using Swift, Kotlin, React Native, and Flutter.\n\nOn-Demand Platforms: Our delivery framework includes real-time GPS driver tracking, push notifications, Stripe/Razorpay payment gateway integration, and OAuth social login (Google, Apple).\n\nPost-Launch Support: Every production mobile release includes a 90-day bug-fix warranty and optional monthly retainer plans."
+    },
+    {
+      "doc_id": "legacy_office_faq.md",
+      "metadata": {"audience": ["prospect", "admin"], "effective_date": "2025-01-01"},
+      "content": "General Office Logistics & Equipment FAQ.\n\nHome Office Stipend: Remote full-time staff receive a one-time $1,200 ergonomic workstation stipend after 30 days of onboarding.\n\nParking & Visitor Badges: Office visitors must register at reception 24 hours ahead and wear temporary visitor badges on-site.\n\nCatering & Events: Team lunches are hosted every second Friday at the Bengaluru engineering hub."
+    }
+  ],
+  "queries": [
+    {
+      "id": "ab-01",
+      "query": "What is the employee notice period during probation and can it be bought out?",
+      "ground_truth_doc": "hr_policy_2026.md",
+      "expected_concepts": ["15 calendar days", "probation", "buyout", "written approval"]
+    },
+    {
+      "id": "ab-02",
+      "query": "Which compliance profile code covers SOC2 Type II and ISO-27001?",
+      "ground_truth_doc": "security_sla_v2.md",
+      "expected_concepts": ["SEC-SOC2-2026", "SOC2 Type II", "ISO-27001"]
+    },
+    {
+      "id": "ab-03",
+      "query": "What is the P1 production outage SLA response time and when are exceptions?",
+      "ground_truth_doc": "security_sla_v2.md",
+      "expected_concepts": ["15 minutes", "99.95%", "Sunday maintenance"]
+    },
+    {
+      "id": "ab-04",
+      "query": "What does SKU-ENT-409 include and are HIPAA compliance audits included?",
+      "ground_truth_doc": "cloud_pricing_tiers.md",
+      "expected_concepts": ["$4,800/month", "Kubernetes", "HIPAA", "$2,500"]
+    },
+    {
+      "id": "ab-05",
+      "query": "What is the checked baggage allowance for domestic flights and what happens if exceeded?",
+      "ground_truth_doc": "travel_expense_policy.md",
+      "expected_concepts": ["15kg", "domestic", "excess baggage", "demo hardware"]
+    },
+    {
+      "id": "ab-06",
+      "query": "How long is the post-launch bug-fix warranty for mobile apps?",
+      "ground_truth_doc": "mobile_engineering.md",
+      "expected_concepts": ["90-day", "bug-fix warranty"]
+    },
+    {
+      "id": "ab-07",
+      "query": "What encryption standards protect tenant data at rest and in transit?",
+      "ground_truth_doc": "security_sla_v2.md",
+      "expected_concepts": ["AES-256", "TLS 1.3"]
+    },
+    {
+      "id": "ab-08",
+      "query": "What is SKU-CLD-101 pricing and what discount applies to annual prepaid contracts?",
+      "ground_truth_doc": "cloud_pricing_tiers.md",
+      "expected_concepts": ["$1,200/month", "12%", "annual prepaid"]
+    },
+    {
+      "id": "ab-09",
+      "query": "How much is the remote home office workstation stipend and when are staff eligible?",
+      "ground_truth_doc": "legacy_office_faq.md",
+      "expected_concepts": ["$1,200", "30 days"]
+    },
+    {
+      "id": "ab-10",
+      "query": "Which payment gateways and social logins do you support for on-demand delivery apps?",
+      "ground_truth_doc": "mobile_engineering.md",
+      "expected_concepts": ["Stripe", "Razorpay", "Google", "Apple", "GPS"]
+    }
+  ]
+}

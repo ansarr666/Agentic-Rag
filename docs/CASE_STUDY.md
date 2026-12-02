@@ -158,6 +158,17 @@ The pipeline was benchmarked using automated evaluation suites measuring routing
 | **Chunk Concept Recall @ 3** | **93.9%** | Expected factual keywords verified inside retrieved chunk text. |
 | **Unanswerable Abstention** | **100.0% (1/1)** | Unanswerable query properly rejected as insufficient evidence. |
 
+### Benchmark C: 5-Stage Multi-Document Ablation Study (`evaluation/ablation_study.py`)
+*Evaluated across 6 enterprise/policy documents and 10 multi-clause queries (`all-MiniLM-L6-v2` + `ms-marco-MiniLM-L-6-v2`):*
+
+| Pipeline Stage | Hit@3 | MRR | Concept Recall@3 | Noise Rate | Avg Context Chars | Faithfulness | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `dense_only` | 100.0% | 1.000 | 100.0% | 23.3% | 535 | 100.0% | 23.41 |
+| `hybrid_rrf` | 100.0% | 1.000 | 100.0% | 23.3% | 544 | 100.0% | 21.35 |
+| `hybrid_rerank` | 100.0% | 1.000 | 100.0% | 26.7% | 592 | 100.0% | 91.06 |
+| `hybrid_rerank_expand` | 100.0% | 1.000 | 100.0% | 33.3% | 833 | 100.0% | 50.98 |
+| `full_ccr_pipeline` | 100.0% | 1.000 | 100.0% | 0.0% | 222 | 100.0% | 69.32 |
+
 ---
 
 ## 6. Business Impact & Production Outcomes
