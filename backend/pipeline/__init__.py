@@ -28,6 +28,8 @@ DocumentChunk = _m3.DocumentChunk
 # 04 Embeddings & Vector DB
 EmbeddingProvider = _m4.EmbeddingProvider
 VectorStore = _m4.VectorStore
+PgVectorStore = _m4.PgVectorStore
+create_vector_store = _m4.create_vector_store
 VectorResult = _m4.VectorResult
 
 # 05 BM25 Index
@@ -80,6 +82,8 @@ __all__ = [
     "DocumentChunk",
     "EmbeddingProvider",
     "VectorStore",
+    "PgVectorStore",
+    "create_vector_store",
     "VectorResult",
     "BM25Index",
     "BM25Result",

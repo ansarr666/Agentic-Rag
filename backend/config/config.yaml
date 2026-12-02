@@ -50,6 +50,7 @@ models:
     timeout_seconds: 25                # Total LLM time budget per call (primary model gets 60%); on expiry the Grounded Generator answers. 10 s was too short: Gemini free tier often takes 6+ s.
 
 retrieval:
+  vector_backend: "local"            # "local" (NumPy) or "pgvector" (requires DATABASE_URL)
   top_k_vector: 10                   # Top candidates from vector search
   top_k_bm25: 10                     # Top candidates from BM25 search
   fusion_method: "rrf"               # "rrf" (Reciprocal Rank Fusion) or "weighted"

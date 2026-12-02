@@ -428,3 +428,324 @@ class VectorStore:
                 logger.error(f"Failed to load vector store from disk: {e}")
                 return False
         return False
+
+
+class PgVectorStore:
+    """PostgreSQL + pgvector VectorStore adapter with native SQL pre-top-k RBAC filtering.
+
+    Implements the same interface as ``VectorStore`` (``build``, ``search``, ``load``,
+    ``check_embedder``, ``get_context_window``, ``get_parent_document``) so switching
+    between local NumPy storage and Supabase/PostgreSQL ``pgvector`` requires zero
+    pipeline changes.
+    """
+
+    def __init__(
+        self,
+        database_url: str,
+        dimension: int = 384,
+        storage_dir: Path | str = "data/indices/vector_store",
+        table_prefix: str = "rag",
+    ):
+        self.database_url = (database_url or "").strip()
+        if not self.database_url:
+            raise ValueError("PgVectorStore requires a non-empty DATABASE_URL.")
+        self.dimension = int(dimension)
+        self.storage_dir = Path(storage_dir)
+        self.chunks_table = f"{table_prefix}_chunks"
+        self.docs_table = f"{table_prefix}_documents"
+
+        self.chunks: List[Dict[str, Any]] = []
+        self.embeddings: np.ndarray = np.empty((0, 0), dtype=np.float32)
+        self.parent_documents: Dict[str, str] = {}
+        self.embedder_id: Optional[str] = None
+        self.enabled = True
+        self.is_remote = True
+        self._schema_ready = False
+
+    def _connect(self):
+        import psycopg2
+        conn = psycopg2.connect(self.database_url)
+        conn.autocommit = False
+        return conn
+
+    @staticmethod
+    def _vec_literal(vec: List[float]) -> str:
+        return "[" + ",".join(f"{float(x):.6f}" for x in vec) + "]"
+
+    def _ensure_schema(self, conn) -> None:
+        if self._schema_ready:
+            return
+        with conn.cursor() as cur:
+            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            cur.execute(f"""
+                CREATE TABLE IF NOT EXISTS {self.docs_table} (
+                    doc_id TEXT PRIMARY KEY,
+                    content TEXT NOT NULL,
+                    embedder_id TEXT,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            """)
+            cur.execute(f"""
+                CREATE TABLE IF NOT EXISTS {self.chunks_table} (
+                    chunk_id TEXT PRIMARY KEY,
+                    doc_id TEXT NOT NULL,
+                    chunk_index INTEGER NOT NULL DEFAULT 0,
+                    content TEXT NOT NULL,
+                    embedding vector({self.dimension}) NOT NULL,
+                    metadata JSONB NOT NULL DEFAULT '{{}}'::jsonb,
+                    audience TEXT[] NOT NULL DEFAULT ARRAY['admin']::text[],
+                    access_roles TEXT[] NOT NULL DEFAULT ARRAY['all','employee']::text[],
+                    embedder_id TEXT,
+                    tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', content)) STORED
+                )
+            """)
+            cur.execute(f"CREATE INDEX IF NOT EXISTS idx_{self.chunks_table}_doc_idx ON {self.chunks_table} (doc_id, chunk_index)")
+            cur.execute(f"CREATE INDEX IF NOT EXISTS idx_{self.chunks_table}_audience ON {self.chunks_table} USING GIN (audience)")
+            cur.execute(f"CREATE INDEX IF NOT EXISTS idx_{self.chunks_table}_roles ON {self.chunks_table} USING GIN (access_roles)")
+            cur.execute(f"CREATE INDEX IF NOT EXISTS idx_{self.chunks_table}_tsv ON {self.chunks_table} USING GIN (tsv)")
+        self._schema_ready = True
+
+    @staticmethod
+    def _build_sql_filter(filter_fn: Optional[Callable[[Dict[str, Any]], bool]]) -> Tuple[str, List[Any]]:
+        """Translate structured ``_filter_spec`` predicates into parameterized SQL WHERE clauses."""
+        spec = getattr(filter_fn, "_filter_spec", None)
+        if not isinstance(spec, dict):
+            return "TRUE", []
+        persona = spec.get("persona", "admin")
+        if persona == "prospect":
+            return "%s = ANY(audience)", ["prospect"]
+        role = (spec.get("user_role") or "employee").lower()
+        if role == "admin":
+            return "TRUE", []
+        groups = [g.lower() for g in (spec.get("user_groups") or [])]
+        return "('all' = ANY(access_roles) OR %s = ANY(access_roles) OR access_roles && %s::text[])", [role, groups]
+
+    def build(
+        self,
+        chunks: List[Any],
+        embeddings: List[List[float]],
+        parent_docs: Optional[Dict[str, str]] = None,
+        embedder_id: Optional[str] = None,
+    ) -> None:
+        self.embedder_id = embedder_id
+        self.enabled = True
+        self.parent_documents = dict(parent_docs or {})
+
+        conn = self._connect()
+        try:
+            self._ensure_schema(conn)
+            with conn.cursor() as cur:
+                cur.execute(f"TRUNCATE TABLE {self.chunks_table}")
+                cur.execute(f"TRUNCATE TABLE {self.docs_table}")
+
+                for doc_id, body in self.parent_documents.items():
+                    cur.execute(
+                        f"INSERT INTO {self.docs_table} (doc_id, content, embedder_id) VALUES (%s, %s, %s)",
+                        (doc_id, body, embedder_id),
+                    )
+
+                self.chunks = []
+                for c, emb in zip(chunks, embeddings):
+                    meta = dict(getattr(c, "metadata", {}) or {})
+                    c_idx = meta.get("chunk_index", getattr(c, "chunk_index", 0))
+                    audience = list(meta.get("audience", ["admin"]))
+                    roles = list(meta.get("access_roles", ["all", "employee"]))
+                    vec_arr = np.asarray(emb, dtype=np.float32)
+                    norm = float(np.linalg.norm(vec_arr))
+                    if norm > 1e-9:
+                        vec_arr = vec_arr / norm
+                    cur.execute(
+                        f"""
+                        INSERT INTO {self.chunks_table}
+                            (chunk_id, doc_id, chunk_index, content, embedding, metadata, audience, access_roles, embedder_id)
+                        VALUES (%s, %s, %s, %s, %s::vector, %s::jsonb, %s::text[], %s::text[], %s)
+                        """,
+                        (
+                            c.chunk_id,
+                            c.doc_id,
+                            int(c_idx),
+                            c.text,
+                            self._vec_literal(vec_arr.tolist()),
+                            json.dumps(meta),
+                            audience,
+                            roles,
+                            embedder_id,
+                        ),
+                    )
+                    self.chunks.append({
+                        "chunk_id": c.chunk_id,
+                        "doc_id": c.doc_id,
+                        "text": c.text,
+                        "metadata": meta,
+                    })
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def load(self) -> bool:
+        """Verify pgvector table reachability and load chunk metadata/embedder label."""
+        conn = self._connect()
+        try:
+            self._ensure_schema(conn)
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT chunk_id, doc_id, content, metadata, embedder_id FROM {self.chunks_table} ORDER BY doc_id, chunk_index")
+                rows = cur.fetchall()
+                self.chunks = []
+                self.embedder_id = None
+                for chunk_id, doc_id, content, meta, emb_id in rows:
+                    if emb_id and self.embedder_id is None:
+                        self.embedder_id = emb_id
+                    parsed_meta = meta if isinstance(meta, dict) else json.loads(meta or "{}")
+                    self.chunks.append({
+                        "chunk_id": chunk_id,
+                        "doc_id": doc_id,
+                        "text": content,
+                        "metadata": parsed_meta,
+                    })
+                cur.execute(f"SELECT doc_id, content FROM {self.docs_table}")
+                self.parent_documents = {doc_id: content for doc_id, content in cur.fetchall()}
+            conn.commit()
+            return len(self.chunks) > 0
+        except Exception as exc:
+            conn.rollback()
+            logger.warning(f"PgVectorStore load failed: {exc}")
+            return False
+        finally:
+            conn.close()
+
+    def check_embedder(self, embedder_id: str) -> bool:
+        if self.embedder_id is None:
+            return True
+        if self.embedder_id != embedder_id:
+            logger.error(
+                "PgVectorStore index was built with '%s' but running embedder is '%s'. Vector search disabled.",
+                self.embedder_id,
+                embedder_id,
+            )
+            self.enabled = False
+            return False
+        return True
+
+    def search(
+        self,
+        query_vec: List[float],
+        top_k: int = 5,
+        filter_fn: Optional[Callable[[Dict[str, Any]], bool]] = None,
+    ) -> List[VectorResult]:
+        if not self.enabled or not query_vec:
+            return []
+        q = np.asarray(query_vec, dtype=np.float32)
+        norm = float(np.linalg.norm(q))
+        if norm < 1e-9 or q.shape[0] != self.dimension:
+            return []
+        q = q / norm
+
+        where_sql, where_params = self._build_sql_filter(filter_fn)
+        has_structured_spec = hasattr(filter_fn, "_filter_spec")
+        fetch_limit = int(top_k) if (filter_fn is None or has_structured_spec) else max(int(top_k) * 4, 20)
+        q_lit = self._vec_literal(q.tolist())
+
+        conn = self._connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT chunk_id, doc_id, content, metadata,
+                           (1.0 - (embedding <=> %s::vector)) AS score
+                    FROM {self.chunks_table}
+                    WHERE {where_sql}
+                    ORDER BY embedding <=> %s::vector
+                    LIMIT %s
+                    """,
+                    [q_lit, *where_params, q_lit, fetch_limit],
+                )
+                rows = cur.fetchall()
+            conn.commit()
+        finally:
+            conn.close()
+
+        results: List[VectorResult] = []
+        for chunk_id, doc_id, content, meta, score in rows:
+            parsed_meta = meta if isinstance(meta, dict) else json.loads(meta or "{}")
+            if filter_fn is not None and not has_structured_spec and not filter_fn(parsed_meta):
+                continue
+            results.append(
+                VectorResult(
+                    chunk_id=chunk_id,
+                    doc_id=doc_id,
+                    text=content,
+                    score=float(score),
+                    metadata=parsed_meta,
+                )
+            )
+            if len(results) >= top_k:
+                break
+        return results
+
+    def get_context_window(
+        self,
+        doc_id: str,
+        chunk_index: int,
+        window: int = 1,
+        max_chars: int = 1500,
+        filter_fn: Optional[Callable[[Dict[str, Any]], bool]] = None,
+    ) -> Optional[str]:
+        if window < 0:
+            return None
+        where_sql, where_params = self._build_sql_filter(filter_fn)
+        has_structured_spec = hasattr(filter_fn, "_filter_spec")
+        conn = self._connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT chunk_index, content, metadata
+                    FROM {self.chunks_table}
+                    WHERE doc_id = %s AND chunk_index BETWEEN %s AND %s AND ({where_sql})
+                    ORDER BY chunk_index ASC
+                    """,
+                    [doc_id, int(chunk_index - window), int(chunk_index + window), *where_params],
+                )
+                rows = cur.fetchall()
+            conn.commit()
+        finally:
+            conn.close()
+
+        if not rows:
+            return None
+        texts: List[str] = []
+        total_len = 0
+        for _idx, content, meta in rows:
+            parsed_meta = meta if isinstance(meta, dict) else json.loads(meta or "{}")
+            if filter_fn is not None and not has_structured_spec and not filter_fn(parsed_meta):
+                continue
+            if total_len + len(content) + 1 <= max_chars or not texts:
+                texts.append(content)
+                total_len += len(content) + 1
+        return VectorStore._merge_adjacent_texts(texts) if texts else None
+
+    def get_parent_document(self, doc_id: str) -> Optional[str]:
+        return self.parent_documents.get(doc_id)
+
+
+def create_vector_store(
+    config: Dict[str, Any],
+    storage_dir: Path | str,
+    dimension: Optional[int] = None,
+) -> Any:
+    """Select local NumPy VectorStore or Postgres PgVectorStore based on env/config."""
+    ret_cfg = config.get("retrieval", {}) or {}
+    emb_cfg = (config.get("models", {}) or {}).get("embedding", {}) or {}
+    backend = (os.getenv("VECTOR_STORE_BACKEND") or ret_cfg.get("vector_backend", "local")).strip().lower()
+    dim = int(dimension or emb_cfg.get("dimension", 384))
+    db_url = os.getenv("DATABASE_URL", "").strip()
+
+    if backend == "pgvector" and db_url:
+        logger.info("Using PgVectorStore backend (PostgreSQL pgvector).")
+        return PgVectorStore(database_url=db_url, dimension=dim, storage_dir=storage_dir)
+    if backend == "pgvector" and not db_url:
+        logger.warning("VECTOR_STORE_BACKEND=pgvector requested, but DATABASE_URL is unset; using local VectorStore.")
+    return VectorStore(storage_dir=storage_dir)

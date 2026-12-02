@@ -234,11 +234,32 @@ def _server_error():
 
 
 
-# In-memory per-IP rate limiter for public endpoints
+# In-memory per-IP rate limiter for public endpoints (used when Redis is unconfigured)
 _public_rate_limits = defaultdict(list)
 _public_rate_lock = Lock()
+_redis_client_lock = Lock()
+_redis_client_state = {"url": None, "client": None}
 _leads_lock = Lock()
 _conversations_lock = Lock()
+
+
+def _get_redis_client():
+    """Return a cached Redis client when REDIS_URL or RATE_LIMIT_STORAGE_URI uses redis://, else None."""
+    url = (os.getenv("REDIS_URL") or os.getenv("RATE_LIMIT_STORAGE_URI") or "").strip()
+    if not url.startswith(("redis://", "rediss://")):
+        return None
+    with _redis_client_lock:
+        if _redis_client_state["url"] == url and _redis_client_state["client"] is not None:
+            return _redis_client_state["client"]
+        try:
+            import redis
+            client = redis.from_url(url, decode_responses=True)
+            _redis_client_state["url"] = url
+            _redis_client_state["client"] = client
+            return client
+        except Exception as exc:
+            logger.warning("Failed to initialize Redis client (%s); using in-memory fallback", exc)
+            return None
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:
@@ -278,6 +299,16 @@ def public_rate_limited(limit: int = 10, window: int = 60) -> bool:
     if app.testing:
         return False
     ip = request.remote_addr or "unknown"
+    redis_client = _get_redis_client()
+    if redis_client is not None:
+        try:
+            key = f"rag:ratelimit:public:{ip}"
+            count = int(redis_client.incr(key))
+            if count == 1:
+                redis_client.expire(key, int(window))
+            return count > limit
+        except Exception as exc:
+            logger.warning("Redis rate-limit check failed (%s); falling back to memory", exc)
     now = time.time()
     with _public_rate_lock:
         if len(_public_rate_limits) > 1024:

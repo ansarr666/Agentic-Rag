@@ -27,6 +27,7 @@ _emb_mod = importlib.import_module(".04_embeddings_and_vector_db", package=__pac
 EmbeddingProvider = _emb_mod.EmbeddingProvider
 EmbeddingCache = _emb_mod.EmbeddingCache
 VectorStore = _emb_mod.VectorStore
+create_vector_store = _emb_mod.create_vector_store
 
 _bm_mod = importlib.import_module(".05_bm25_index", package=__package__)
 BM25Index = _bm_mod.BM25Index
@@ -133,7 +134,11 @@ class IngestionPipeline:
             dimension=emb_cfg.get("dimension", 384),
             batch_size=emb_cfg.get("batch_size", 32)
         )
-        self.vector_store = VectorStore(storage_dir=self.vector_store_dir)
+        self.vector_store = create_vector_store(
+            config,
+            storage_dir=self.vector_store_dir,
+            dimension=emb_cfg.get("dimension", 384),
+        )
         self.bm25_index = BM25Index()
 
     def run(self, include_postgres: bool = False, pg_table: str = "documents") -> IngestionSummary:
@@ -239,12 +244,17 @@ class RAGPipeline:
         llm_cfg = config.get("models", {}).get("llm", {})
         ret_cfg = config.get("retrieval", {})
 
+        self._config = config
         self.embedder = EmbeddingProvider(
             provider=emb_cfg.get("provider", "sentence-transformers"),
             model_name=emb_cfg.get("model_name", "all-MiniLM-L6-v2"),
             dimension=emb_cfg.get("dimension", 384)
         )
-        self.vector_store = VectorStore(storage_dir=self.vector_store_dir)
+        self.vector_store = create_vector_store(
+            config,
+            storage_dir=self.vector_store_dir,
+            dimension=emb_cfg.get("dimension", 384),
+        )
         self.bm25_index = BM25Index()
 
         vec_loaded = self.vector_store.load()
@@ -307,13 +317,21 @@ class RAGPipeline:
         Requests already running keep the old retriever; new requests use the new one.
         Returns False (and keeps the current index) if the files on disk look inconsistent.
         """
-        vector_store = VectorStore(storage_dir=self.vector_store_dir)
+        vector_store = create_vector_store(
+            self._config,
+            storage_dir=self.vector_store_dir,
+            dimension=self.embedder.dimension,
+        )
         bm25_index = BM25Index()
         if not vector_store.load() or not bm25_index.load(self.bm25_index_file):
             logger.warning("Index reload skipped: index files could not be loaded.")
             return False
         n = len(vector_store.chunks)
-        if vector_store.embeddings.shape[0] != n or len(bm25_index.chunks) != n:
+        emb_mismatch = (
+            not getattr(vector_store, "is_remote", False)
+            and vector_store.embeddings.shape[0] != n
+        )
+        if emb_mismatch or len(bm25_index.chunks) != n:
             logger.warning("Index reload skipped: vector and keyword indexes do not match yet.")
             return False
         vector_store.check_embedder(self.embedder.identity)
@@ -347,6 +365,11 @@ class RAGPipeline:
                 or any(g in allowed_roles for g in groups_lower)
             )
 
+        _is_permitted._filter_spec = {
+            "persona": persona,
+            "user_role": role_lower,
+            "user_groups": sorted(groups_lower),
+        }
         return _is_permitted
 
     def _retrieve_and_expand(
