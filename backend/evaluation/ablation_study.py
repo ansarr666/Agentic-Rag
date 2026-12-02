@@ -28,6 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from evaluation.generation_eval import GenerationEvaluator
 from evaluation.retrieval_eval import RetrievalEvaluator
+from evaluation.statistics import mcnemar_test, paired_bootstrap_ci, paired_bootstrap_delta
 
 _chunk_mod = importlib.import_module("pipeline.03_chunking")
 _emb_mod = importlib.import_module("pipeline.04_embeddings_and_vector_db")
@@ -149,13 +150,23 @@ def run_ablation_study(
     lightweight: bool = False,
     embedder: Optional[Any] = None,
     reranker: Optional[Any] = None,
+    max_queries: Optional[int] = None,
+    chunk_size: int = 300,
+    chunk_overlap: int = 40,
+    n_bootstrap: int = 2000,
+    export_samples_path: Optional[Path] = None,
+    sample_limit: int = 50,
 ) -> Dict[str, Any]:
-    """Execute the 5-stage ablation study and return structured metrics + Markdown table."""
+    """Execute the 5-stage ablation study and return structured metrics, 95% CIs, and significance tests."""
     ds_path = dataset_path or (PROJECT_ROOT / "evaluation" / "ablation_corpus.json")
     dataset = json.loads(ds_path.read_text(encoding="utf-8"))
     documents = dataset["documents"]
     queries = dataset["queries"]
+    if max_queries is not None and max_queries > 0:
+        queries = queries[:max_queries]
 
+    # When slicing queries on a large corpus, restrict indexed documents to those linked
+    # to the active queries if per-query source pools exist, otherwise index the whole corpus.
     if embedder is None:
         embedder = (
             EmbeddingProvider(provider="lightweight", dimension=128)
@@ -183,19 +194,31 @@ def run_ablation_study(
     ret_eval = RetrievalEvaluator(k=3)
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        vec_store, _bm25, retriever = _build_ablation_index(documents, embedder, Path(tmpdir))
+        vec_store, _bm25, retriever = _build_ablation_index(
+            documents, embedder, Path(tmpdir), chunk_size=chunk_size, chunk_overlap=chunk_overlap
+        )
         results: List[AblationConfigResult] = []
+        per_config_vectors: Dict[str, Dict[str, List[float]]] = {}
+        confidence_intervals: Dict[str, Dict[str, Dict[str, float]]] = {}
+        exported_samples: List[Dict[str, Any]] = []
 
         for cfg in CONFIG_ORDER:
             eval_items = []
-            noise_rates = []
-            char_counts = []
-            faith_scores = []
-            latencies = []
+            hit_vec: List[float] = []
+            mrr_vec: List[float] = []
+            recall_vec: List[float] = []
+            noise_rates: List[float] = []
+            char_counts: List[float] = []
+            faith_scores: List[float] = []
+            latencies: List[float] = []
 
-            for item in queries:
+            for q_idx, item in enumerate(queries):
                 q_text = item["query"]
-                gt_doc = item["ground_truth_doc"]
+                gt_docs_list = list(
+                    item.get("ground_truth_docs")
+                    or ([item["ground_truth_doc"]] if item.get("ground_truth_doc") else [])
+                )
+                gt_doc_set = set(gt_docs_list)
                 expected_concepts = item.get("expected_concepts") or []
 
                 t0 = time.perf_counter()
@@ -207,17 +230,31 @@ def run_ablation_study(
 
                 ret_ids = [c.doc_id for c in final_chunks]
                 ret_texts = [c.text for c in final_chunks]
+                q_ret = ret_eval.evaluate_query(
+                    retrieved_doc_ids=ret_ids,
+                    ground_truth_doc_ids=gt_doc_set,
+                    retrieved_texts=ret_texts,
+                    expected_keywords=expected_concepts,
+                )
+                hit_vec.append(float(q_ret["hit_rate"]))
+                mrr_vec.append(float(q_ret["mrr"]))
+                recall_vec.append(
+                    float(q_ret["concept_recall"])
+                    if q_ret["concept_recall"] is not None
+                    else float(q_ret["recall"])
+                )
+
                 eval_items.append({
                     "query": q_text,
                     "retrieved_ids": ret_ids,
-                    "ground_truth_ids": [gt_doc],
+                    "ground_truth_ids": gt_docs_list,
                     "retrieved_texts": ret_texts,
                     "expected_keywords": expected_concepts,
                 })
 
-                distractors = sum(1 for d in ret_ids if d != gt_doc)
+                distractors = sum(1 for d in ret_ids if d not in gt_doc_set)
                 noise_rates.append(distractors / max(1, len(ret_ids)) if ret_ids else 0.0)
-                char_counts.append(sum(len(t) for t in ret_texts))
+                char_counts.append(float(sum(len(t) for t in ret_texts)))
 
                 # Evaluate grounded answer faithfulness produced from this stage's context
                 rag_resp = generator.generate_response(q_text, final_chunks)
@@ -225,6 +262,38 @@ def run_ablation_study(
                     rag_resp.answer, ret_texts, query=q_text
                 )
                 faith_scores.append(faith)
+
+                if (
+                    export_samples_path is not None
+                    and cfg in ("dense_only", "full_ccr_pipeline")
+                    and q_idx < sample_limit
+                ):
+                    exported_samples.append({
+                        "sample_id": f"{cfg}::{item.get('id', q_idx)}",
+                        "config": cfg,
+                        "query": q_text,
+                        "reference_answer": item.get("reference_answer", ""),
+                        "contexts": ret_texts[:3],
+                        "answer": rag_resp.answer,
+                    })
+
+            per_config_vectors[cfg] = {
+                "hit_rate_at_3": hit_vec,
+                "mrr": mrr_vec,
+                "concept_recall": recall_vec,
+                "noise_rate": noise_rates,
+                "context_chars": char_counts,
+                "faithfulness": faith_scores,
+                "latency_ms": latencies,
+            }
+            confidence_intervals[cfg] = {
+                "hit_rate_at_3": paired_bootstrap_ci(hit_vec, n_resamples=n_bootstrap),
+                "mrr": paired_bootstrap_ci(mrr_vec, n_resamples=n_bootstrap),
+                "concept_recall": paired_bootstrap_ci(recall_vec, n_resamples=n_bootstrap),
+                "noise_rate": paired_bootstrap_ci(noise_rates, n_resamples=n_bootstrap),
+                "context_chars": paired_bootstrap_ci(char_counts, n_resamples=n_bootstrap),
+                "faithfulness": paired_bootstrap_ci(faith_scores, n_resamples=n_bootstrap),
+            }
 
             ret_metrics = ret_eval.evaluate_dataset(eval_items)
             n = max(1, len(queries))
@@ -242,27 +311,82 @@ def run_ablation_study(
                 )
             )
 
+    comparisons = [
+        ("hybrid_rrf", "dense_only"),
+        ("hybrid_rerank", "dense_only"),
+        ("hybrid_rerank_expand", "dense_only"),
+        ("full_ccr_pipeline", "dense_only"),
+        ("full_ccr_pipeline", "hybrid_rerank_expand"),
+    ]
+    significance_tests: Dict[str, Any] = {}
+    for treat, base in comparisons:
+        t_v = per_config_vectors[treat]
+        b_v = per_config_vectors[base]
+        key = f"{treat}_vs_{base}"
+        significance_tests[key] = {
+            "hit_rate_mcnemar": mcnemar_test(b_v["hit_rate_at_3"], t_v["hit_rate_at_3"]),
+            "mrr_delta": paired_bootstrap_delta(b_v["mrr"], t_v["mrr"], n_resamples=n_bootstrap),
+            "concept_recall_delta": paired_bootstrap_delta(
+                b_v["concept_recall"], t_v["concept_recall"], n_resamples=n_bootstrap
+            ),
+            "noise_rate_delta": paired_bootstrap_delta(
+                b_v["noise_rate"], t_v["noise_rate"], n_resamples=n_bootstrap
+            ),
+            "context_chars_delta": paired_bootstrap_delta(
+                b_v["context_chars"], t_v["context_chars"], n_resamples=n_bootstrap
+            ),
+            "faithfulness_delta": paired_bootstrap_delta(
+                b_v["faithfulness"], t_v["faithfulness"], n_resamples=n_bootstrap
+            ),
+        }
+
     rows_dict = [asdict(r) for r in results]
     table_lines = [
-        "| Pipeline Stage | Hit@3 | MRR | Concept Recall@3 | Noise Rate | Avg Context Chars | Faithfulness | Latency (ms) |",
+        "| Pipeline Stage | Hit@3 | MRR (95% CI) | Concept Recall@3 | Noise Rate | Avg Context Chars | Faithfulness | Latency (ms) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in results:
+        ci_mrr = confidence_intervals[r.config]["mrr"]
         table_lines.append(
-            f"| `{r.config}` | {r.hit_rate_at_3*100:.1f}% | {r.mrr:.3f} | "
+            f"| `{r.config}` | {r.hit_rate_at_3*100:.1f}% | "
+            f"{r.mrr:.3f} [{ci_mrr['ci_low']:.3f}, {ci_mrr['ci_high']:.3f}] | "
             f"{r.avg_concept_recall*100:.1f}% | {r.distractor_noise_rate*100:.1f}% | "
             f"{r.avg_context_chars:.0f} | {r.avg_faithfulness*100:.1f}% | {r.avg_latency_ms:.2f} |"
         )
     markdown_table = "\n".join(table_lines)
+
+    sig_lines = [
+        "| Comparison | ΔMRR (95% CI) | ΔMRR p | McNemar Hit@3 p | ΔNoise Rate | ΔContext Chars |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for key, test in significance_tests.items():
+        mrr_d = test["mrr_delta"]
+        noise_d = test["noise_rate_delta"]
+        chars_d = test["context_chars_delta"]
+        sig_lines.append(
+            f"| `{key}` | {mrr_d['delta_mean']:+.3f} [{mrr_d['ci_low']:+.3f}, {mrr_d['ci_high']:+.3f}] | "
+            f"{mrr_d['p_value']:.4f} | {test['hit_rate_mcnemar']['p_value']:.4f} | "
+            f"{noise_d['delta_mean']*100:+.1f}% (p={noise_d['p_value']:.4f}) | "
+            f"{chars_d['delta_mean']:+.0f} (p={chars_d['p_value']:.4f}) |"
+        )
+    significance_markdown = "\n".join(sig_lines)
 
     report = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "dataset": str(ds_path.name),
         "embedder": embedder.identity,
         "reranker": getattr(reranker, "model_name", "lexical"),
+        "n_bootstrap": n_bootstrap,
         "results": rows_dict,
+        "confidence_intervals": confidence_intervals,
+        "significance_tests": significance_tests,
         "markdown_table": markdown_table,
+        "significance_markdown": significance_markdown,
     }
+
+    if export_samples_path is not None:
+        export_samples_path.parent.mkdir(parents=True, exist_ok=True)
+        export_samples_path.write_text(json.dumps(exported_samples, indent=2), encoding="utf-8")
 
     out_path = output_path or (PROJECT_ROOT / "evaluation" / "results" / "ablation_report.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -275,11 +399,18 @@ if __name__ == "__main__":
     parser.add_argument("--lightweight", action="store_true", help="Use lightweight hashing + lexical reranker.")
     parser.add_argument("--dataset", type=Path, default=None, help="Path to ablation corpus JSON.")
     parser.add_argument("--output", type=Path, default=None, help="Output JSON report path.")
+    parser.add_argument("--max-queries", type=int, default=None, help="Optional cap on queries evaluated.")
+    parser.add_argument("--chunk-size", type=int, default=300, help="Chunk size in characters.")
+    parser.add_argument("--export-samples", type=Path, default=None, help="Export QA sample pairs for judge calibration.")
     args = parser.parse_args()
 
     res = run_ablation_study(
         dataset_path=args.dataset,
         output_path=args.output,
         lightweight=args.lightweight,
+        max_queries=args.max_queries,
+        chunk_size=args.chunk_size,
+        export_samples_path=args.export_samples,
     )
     print("\n" + res["markdown_table"] + "\n")
+    print(res["significance_markdown"] + "\n")

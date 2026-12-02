@@ -179,3 +179,25 @@ python evaluation/ablation_study.py
 | `hybrid_rerank` | 100.0% | 1.000 | 100.0% | 26.7% | 592 | 100.0% | 91.06 |
 | `hybrid_rerank_expand` | 100.0% | 1.000 | 100.0% | 33.3% | 833 | 100.0% | 50.98 |
 | `full_ccr_pipeline` | 100.0% | 1.000 | 100.0% | 0.0% | 222 | 100.0% | 69.32 |
+
+#### Non-Saturated Multi-Hop Benchmark (HotpotQA Distractor Validation, `N = 150` Queries / `1,490` Unique Documents)
+```powershell
+cd backend
+python -m evaluation.benchmark_loader --num-queries 150
+python -m evaluation.ablation_study --dataset evaluation/benchmarks/hotpotqa_150.json --output evaluation/results/hotpotqa_150_report.json --export-samples evaluation/results/hotpotqa_samples.json
+python -m evaluation.judge_calibration --samples evaluation/results/hotpotqa_samples.json --use-llm-judge
+```
+
+| Pipeline Stage | Hit@3 | MRR (95% Bootstrap CI) | Concept Recall@3 | Noise Rate | Avg Context Chars | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `dense_only` | 91.3% | 0.848 [0.794, 0.898] | 64.7% | 42.9% | 507 | 8.12 |
+| `hybrid_rrf` | 94.0% | 0.877 [0.831, 0.920] | 68.0% | 39.8% | 536 | 9.30 |
+| `hybrid_rerank` | 97.3% | 0.921 [0.886, 0.956] | 80.5% | 36.7% | 640 | 32.01 |
+| `hybrid_rerank_expand` | 97.3% | 0.921 [0.886, 0.956] | 84.0% | 38.0% | 981 | 28.83 |
+| `full_ccr_pipeline` | 96.7% | 0.918 [0.880, 0.953] | 72.8% | 32.4% | 483 | 39.05 |
+
+- **Statistical Significance (`N=2000` paired bootstrap & exact McNemar):**
+  - `hybrid_rerank` vs `dense_only`: $\Delta\text{MRR} = +0.073\;[+0.023, +0.126]$ ($p = 0.0010$), McNemar Hit@3 $p = 0.0352$, Distractor Noise $-6.2\%$ ($p = 0.0020$).
+  - `full_ccr_pipeline` vs `hybrid_rerank_expand`: Context shrinks by $-499$ chars ($p < 0.0001$) and Noise drops $-5.6\%$ ($p < 0.0001$) with no significant MRR change ($\Delta\text{MRR} = -0.003$, $p = 0.7120$); aggressive single-query sentence compression trades off some multi-hop bridge recall ($84.0\% \rightarrow 72.8\%$).
+- **Multi-Judge Faithfulness Calibration (`N = 36` samples, `mean_cross_judge_std = 0.0678`):**
+  - `deterministic_claims` (`91.7%` pass, gold-probe $\kappa = 0.6667$) vs `entity_negation_audit` (`88.9%` pass, gold-probe $\kappa = 1.000$) achieves $\kappa = 0.8421$ ($97.2\%$ agreement); live `llm_gemini` (`69.4%` pass, `0/36` abstained) achieves $\kappa = 0.4425$ vs `entity_negation_audit` and $\kappa = 0.3425$ vs `deterministic_claims`, quantifying how heuristic checkers overestimate groundedness relative to LLM-as-Judge.

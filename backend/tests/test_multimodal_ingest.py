@@ -8,7 +8,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import fitz
 import pytest
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
@@ -18,29 +17,30 @@ if str(BACKEND_ROOT) not in sys.path:
 from pipeline import DocumentConnector
 
 
-def _create_mixed_pdf(pdf_path: Path) -> Path:
-    """Create a 2-page PDF: page 1 has rich text, page 2 is a visual diagram page."""
-    doc = fitz.open()
-    p1 = doc.new_page()
-    p1.insert_text(
-        (72, 72),
-        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide with 24/7 support.",
-    )
-    p2 = doc.new_page()
-    # Visual diagram only (zero extractable text -> sparse page fallback target)
-    p2.draw_rect(fitz.Rect(72, 72, 320, 220), color=(0, 0, 1), width=2)
-    doc.save(str(pdf_path))
-    doc.close()
-    return pdf_path
+def _make_fake_reader(pages_text: list[str]):
+    """Build a minimal pypdf.PdfReader stand-in with per-page text and embedded image."""
+    pages = [
+        SimpleNamespace(
+            extract_text=lambda t=txt: t,
+            images=[SimpleNamespace(name="scan.png", data=b"\x89PNG\r\n\x1a\n" + b"x" * 120)],
+        )
+        for txt in pages_text
+    ]
+    return SimpleNamespace(pages=pages)
 
 
 def test_multimodal_pdf_disabled_by_default(tmp_path, monkeypatch):
-    pdf_path = _create_mixed_pdf(tmp_path / "brochure.pdf")
+    pdf_path = tmp_path / "brochure.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4 dummy")
     monkeypatch.delenv("MULTIMODAL_INGEST_ENABLED", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
 
     connector = DocumentConnector()
-    with patch("urllib.request.urlopen") as mock_open:
+    fake_reader = _make_fake_reader([
+        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "",
+    ])
+    with patch("pypdf.PdfReader", return_value=fake_reader), patch("urllib.request.urlopen") as mock_open:
         doc = connector.load_file(pdf_path)
 
     assert doc is not None
@@ -50,12 +50,17 @@ def test_multimodal_pdf_disabled_by_default(tmp_path, monkeypatch):
 
 
 def test_multimodal_pdf_skips_when_api_key_missing(tmp_path, monkeypatch):
-    pdf_path = _create_mixed_pdf(tmp_path / "brochure.pdf")
+    pdf_path = tmp_path / "brochure.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4 dummy")
     monkeypatch.setenv("MULTIMODAL_INGEST_ENABLED", "true")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
     connector = DocumentConnector()
-    with patch("urllib.request.urlopen") as mock_open:
+    fake_reader = _make_fake_reader([
+        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "",
+    ])
+    with patch("pypdf.PdfReader", return_value=fake_reader), patch("urllib.request.urlopen") as mock_open:
         doc = connector.load_file(pdf_path)
 
     assert doc is not None
@@ -65,7 +70,8 @@ def test_multimodal_pdf_skips_when_api_key_missing(tmp_path, monkeypatch):
 
 
 def test_multimodal_pdf_enriches_sparse_pages_only(tmp_path, monkeypatch):
-    pdf_path = _create_mixed_pdf(tmp_path / "diagram.pdf")
+    pdf_path = tmp_path / "diagram.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4 dummy")
     monkeypatch.setenv("MULTIMODAL_INGEST_ENABLED", "true")
     monkeypatch.setenv("GEMINI_API_KEY", "fake-gemini-key")
 
@@ -94,7 +100,15 @@ def test_multimodal_pdf_enriches_sparse_pages_only(tmp_path, monkeypatch):
         return _FakeResp()
 
     connector = DocumentConnector()
-    with patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+    fake_reader = _make_fake_reader([
+        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "",  # sparse visual page
+    ])
+    with (
+        patch("pypdf.PdfReader", return_value=fake_reader),
+        patch.dict(sys.modules, {"fitz": None}),
+        patch("urllib.request.urlopen", side_effect=_fake_urlopen),
+    ):
         doc = connector.load_file(pdf_path)
 
     assert doc is not None
@@ -112,12 +126,21 @@ def test_multimodal_pdf_enriches_sparse_pages_only(tmp_path, monkeypatch):
 
 
 def test_multimodal_pdf_vision_error_degrades_gracefully(tmp_path, monkeypatch):
-    pdf_path = _create_mixed_pdf(tmp_path / "broken_vision.pdf")
+    pdf_path = tmp_path / "broken_vision.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4 dummy")
     monkeypatch.setenv("MULTIMODAL_INGEST_ENABLED", "true")
     monkeypatch.setenv("GEMINI_API_KEY", "fake-gemini-key")
 
     connector = DocumentConnector()
-    with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+    fake_reader = _make_fake_reader([
+        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "",
+    ])
+    with (
+        patch("pypdf.PdfReader", return_value=fake_reader),
+        patch.dict(sys.modules, {"fitz": None}),
+        patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")),
+    ):
         doc = connector.load_file(pdf_path)
 
     assert doc is not None
@@ -138,3 +161,20 @@ def test_multimodal_pdf_pypdf_embedded_image_fallback(tmp_path):
         rendered = connector._render_pdf_page_image(tmp_path / "missing.pdf", fake_page, 0)
 
     assert rendered == (b"largest-jpeg-scan-bytes", "image/jpeg")
+
+
+def test_render_pdf_page_image_with_pymupdf_when_installed(tmp_path):
+    fitz = pytest.importorskip("fitz")
+    pdf_path = tmp_path / "vector.pdf"
+    doc = fitz.open()
+    p = doc.new_page()
+    p.draw_rect(fitz.Rect(72, 72, 240, 180), color=(0, 0, 1), width=2)
+    doc.save(str(pdf_path))
+    doc.close()
+
+    connector = DocumentConnector(multimodal_fallback=True)
+    rendered = connector._render_pdf_page_image(pdf_path, SimpleNamespace(images=[]), 0)
+    assert rendered is not None
+    raw, mime = rendered
+    assert mime == "image/png"
+    assert len(raw) > 100
