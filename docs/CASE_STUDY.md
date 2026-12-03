@@ -9,10 +9,11 @@
 | **System** | OrionSoft Enterprise Conversational Agent & RAG Pipeline |
 | **Domain** | Enterprise Knowledge Retrieval, Lead Qualification, & Automated Scheduling |
 | **Architecture** | Hybrid Tool Planner (`AgentRouter`), Pre-Filtered Dense + Sparse Retrieval, Cross-Encoder Reranker, 2-Layer CCR, AST Math Engine, SSE Streaming & OTel Tracing |
-| **Tech Stack** | Python 3.11, Flask, NumPy VectorStore, BM25Okapi, Sentence-Transformers, React 19, TypeScript, Supabase PostgreSQL, SMTP/Resend |
+| **Tech Stack** | Python 3.11, Flask, NumPy / `pgvector`, `BM25Okapi`, `Sentence-Transformers`, Redis (optional), React 19, TypeScript, Supabase PostgreSQL |
 | **Decision Routing Accuracy** | **100% (22/22)** across offline adversarial decision test cases |
-| **Retrieval Hit Rate @ 3** | **100% (1.000)** · **Chunk Concept Recall @ 3: 93.9%** across 29 domain queries (+1 unanswerable) |
-| **Mean Reciprocal Rank (MRR)** | **1.0000** |
+| **Domain Retrieval Hit Rate @ 3** | **100% (1.000)** · **Chunk Concept Recall @ 3: 93.9%** across 29 domain queries (+1 unanswerable) |
+| **HotpotQA Multi-Hop (N=150)** | **97.3% Hit@3 · 0.921 MRR `[0.886, 0.956]`** (`hybrid_rerank`, $p=0.0010$ vs dense), **-499 chars** (`full_ccr_pipeline`, $p<0.0001$) |
+| **Multi-Judge Calibration (N=36)** | **$\kappa = 0.8421$** (`deterministic_claims` vs `entity_negation_audit`), **$\kappa = 0.4425$** (`entity_negation_audit` vs live `llm_gemini`) |
 | **Average Offline E2E Latency** | **57.4 ms** |
 | **Negative Abstention Correctness** | **100%** (zero hallucination on ungrounded queries via Rule 6) |
 | **Data Exfiltration Block Rate** | **100%** internal confidential terms blocked from external web search |
@@ -169,6 +170,31 @@ The pipeline was benchmarked using automated evaluation suites measuring routing
 | `hybrid_rerank_expand` | 100.0% | 1.000 | 100.0% | 33.3% | 833 | 100.0% | 50.98 |
 | `full_ccr_pipeline` | 100.0% | 1.000 | 100.0% | 0.0% | 222 | 100.0% | 69.32 |
 
+### Benchmark D: Non-Saturated HotpotQA Distractor Benchmark (`N = 150` Queries / `1,490` Unique Docs)
+*Evaluated via `evaluation/ablation_study.py --dataset evaluation/benchmarks/hotpotqa_150.json` with 2,000 paired bootstrap resamples and exact McNemar testing:*
+
+| Pipeline Stage | Hit@3 | MRR (95% Bootstrap CI) | Concept Recall@3 | Noise Rate | Avg Context Chars | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `dense_only` | 91.3% | 0.848 [0.794, 0.898] | 64.7% | 42.9% | 507 | 8.12 |
+| `hybrid_rrf` | 94.0% | 0.877 [0.831, 0.920] | 68.0% | 39.8% | 536 | 9.30 |
+| `hybrid_rerank` | 97.3% | 0.921 [0.886, 0.956] | 80.5% | 36.7% | 640 | 32.01 |
+| `hybrid_rerank_expand` | 97.3% | 0.921 [0.886, 0.956] | 84.0% | 38.0% | 981 | 28.83 |
+| `full_ccr_pipeline` | 96.7% | 0.918 [0.880, 0.953] | 72.8% | 32.4% | 483 | 39.05 |
+
+- **`hybrid_rerank` vs `dense_only`:** $\Delta\text{MRR} = +0.073\;[+0.023, +0.126]$ ($p = 0.0010$), McNemar Hit@3 $p = 0.0352$, Distractor Noise $-6.2\%$ ($p = 0.0020$).
+- **`full_ccr_pipeline` vs `hybrid_rerank_expand`:** Compresses context by $-499$ chars ($p < 0.0001$) and trims noise by $-5.6\%$ ($p < 0.0001$) without degrading MRR ($\Delta\text{MRR} = -0.003$, $p = 0.7120$), while surfacing a secondary-hop concept recall tradeoff ($84.0\% \rightarrow 72.8\%$) when compressing multi-hop bridge context strictly by query similarity.
+
+### Benchmark E: Multi-Judge Faithfulness Calibration (`N = 36` Samples)
+*Evaluated via `evaluation/judge_calibration.py` across HotpotQA QA outputs + stratified adversarial/paraphrase probes (`mean_cross_judge_std = 0.0678`):*
+
+| Judge | Evaluated | Pass Rate | Mean Score (95% CI) | Gold-Probe $\kappa$ (`n=6`) |
+| :--- | :---: | :---: | :---: | :---: |
+| `deterministic_claims` | 36 / 36 | 91.7% | 0.9167 [0.8056, 1.0000] | 0.6667 |
+| `entity_negation_audit` | 36 / 36 | 88.9% | 0.8902 [0.7920, 0.9735] | 1.0000 |
+| `llm_gemini` (`gemini-flash-lite-latest`) | 36 / 36 | 69.4% | 0.7998 [0.6910, 0.8993] | 0.5714 |
+
+Pairwise agreement across all 36 samples: `deterministic_claims` vs `entity_negation_audit` $\kappa = 0.8421$ (`97.2%`), `entity_negation_audit` vs `llm_gemini` $\kappa = 0.4425$ (`80.6%`), and `deterministic_claims` vs `llm_gemini` $\kappa = 0.3425$ (`77.8%`).
+
 ---
 
 ## 6. Business Impact & Production Outcomes
@@ -180,7 +206,8 @@ The pipeline was benchmarked using automated evaluation suites measuring routing
 
 ---
 
-## 7. Future Architectural Roadmap
+## 7. Implemented Scale & Multimodal Capabilities (and Next Frontier)
 
-- **pgvector + Redis Scale-Up**: Migrating in-memory `VectorStore` (`np.dot`) to `pgvector` + `tsvector` and per-worker `SemanticCache`/rate limits to Redis when scaling beyond 10k chunks or multiple workers.
-- **Multi-Document & Live Judge Expansion**: Continuously expanding `test_queries.json` across Drive/Website sources with `--judge` claim-level evals.
+- **Config-Switched `pgvector` & Redis Scale Stack (Implemented):** `create_vector_store()` switches seamlessly between zero-config local NumPy `VectorStore` and `PgVectorStore` (SQL `WHERE` RBAC pre-filtering before vector `LIMIT`), while `SemanticCache` and `public_rate_limited()` upgrade to Redis under `REDIS_URL`, with `docker compose --profile scale up` spinning up `pgvector` + `redis`.
+- **Opt-In Multimodal PDF Fallback (Implemented):** `DocumentConnector` triggers PyMuPDF/embedded raster rendering + Gemini Vision Markdown extraction on sparse PDF pages (`< 50` chars) when `MULTIMODAL_INGEST_ENABLED=true`.
+- **Future Research Extensions:** Bridge-entity multi-hop expansion across linked documents and human-annotated gold label expansion in `backend/evaluation/results/human_calibration_template.csv`.

@@ -1,3 +1,11 @@
+# Default (zero-config local NumPy + in-memory):
+#   docker compose up --build
+#
+# Scale profile (adds PostgreSQL/pgvector + Redis; set VECTOR_STORE_BACKEND=pgvector,
+# DATABASE_URL=postgresql://postgres:postgres@pgvector:5432/agentic_rag, and
+# REDIS_URL=redis://redis:6379/0 in backend/.env):
+#   docker compose --profile scale up --build
+
 services:
   backend:
     build: ./backend
@@ -8,6 +16,7 @@ services:
     volumes:
       - ./backend/data:/app/data
     restart: unless-stopped
+
   frontend:
     build: ./frontend
     ports:
@@ -15,3 +24,39 @@ services:
     volumes:
       - ./frontend/public/config.js:/usr/share/nginx/html/config.js:ro
     restart: unless-stopped
+
+  pgvector:
+    image: pgvector/pgvector:pg16
+    profiles: ["scale"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agentic_rag}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-agentic_rag}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["scale"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgvector_data:
+  redis_data:
