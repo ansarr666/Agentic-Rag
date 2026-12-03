@@ -325,9 +325,11 @@ def run_judge_calibration(
                 [judge_binary[jb][k] for k in paired_idx],
             )
 
-    # Export human calibration CSV template so annotators can fill human_faithful (0/1)
-    template_path = PROJECT_ROOT / "evaluation" / "results" / "human_calibration_template.csv"
-    template_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path = output_path or (PROJECT_ROOT / "evaluation" / "results" / "judge_calibration_report.json")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Export human calibration CSV template alongside out_path so test runs don't overwrite real reports
+    template_path = out_path.parent / "human_calibration_template.csv"
     with open(template_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["sample_id", "stratum", "query", "context_preview", "answer", "human_faithful"])
@@ -353,8 +355,6 @@ def run_judge_calibration(
         "samples": per_sample_records,
     }
 
-    out_path = output_path or (PROJECT_ROOT / "evaluation" / "results" / "judge_calibration_report.json")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
