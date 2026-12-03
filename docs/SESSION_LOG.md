@@ -1,6 +1,6 @@
 # Agentic RAG — Full Session Progress Log
 **Date**: 2026-09-28  
-**Project**: OrionSoft Agentic RAG Platform
+**Project**: Agentic RAG Platform
 
 ---
 
@@ -59,7 +59,7 @@
 4. Added to `.env`:
    ```
    RESEND_API_KEY=re_xxxxxxxxxxxx
-   EMAIL_FROM=OrionSoft <no-reply@orionsofttechnologies.com>
+   EMAIL_FROM=NexusTech <no-reply@example.com>
    OTP_EXPIRE_MINUTES=10
    ```
 
@@ -167,14 +167,14 @@ Migration script deleted after use.
 
 ## Current Blocker
 
-**Resend domain verification in progress** — DNS records being added to `orionsofttechnologies.com`.
+**Resend domain verification in progress** — DNS records being added to `example.com`.
 
 Once verified:
 - OTPs will deliver to any real email address
 - Confirmation emails will deliver to any real email address
 - No code changes needed — just update `.env` if not already set:
   ```
-  EMAIL_FROM=OrionSoft <no-reply@orionsofttechnologies.com>
+  EMAIL_FROM=NexusTech <no-reply@example.com>
   ```
 
 ---

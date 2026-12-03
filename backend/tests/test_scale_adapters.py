@@ -224,8 +224,8 @@ def test_semantic_cache_redis_shared_and_pii_isolation():
         assert len(shared_redis.kv) == 0
 
         # Non-PII query stored by worker A is immediately readable by worker B
-        assert cache_a.store("What SLA does OrionSoft offer?", emb, "99.9% uptime SLA.", ["What about support?"]) is True
-        hit = cache_b.lookup("Tell me about OrionSoft SLA", emb)
+        assert cache_a.store("What SLA does NexusTech offer?", emb, "99.9% uptime SLA.", ["What about support?"]) is True
+        hit = cache_b.lookup("Tell me about NexusTech SLA", emb)
         assert hit is not None
         answer, suggestions, sim = hit
         assert answer == "99.9% uptime SLA."
@@ -238,7 +238,7 @@ def test_semantic_cache_redis_shared_and_pii_isolation():
 
         cache_b.clear()
         assert len(shared_redis.kv) == 0
-        assert cache_a.lookup("What SLA does OrionSoft offer?", emb) is None
+        assert cache_a.lookup("What SLA does NexusTech offer?", emb) is None
 
 
 def test_semantic_cache_redis_fallback_on_error():

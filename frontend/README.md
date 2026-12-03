@@ -1,6 +1,6 @@
 # Agentic RAG frontend
 
-React 19, TypeScript, and Vite UI for the OrionSoft visitor chat and embeddable widget. It calls the separate Flask backend through HTTP APIs. No backend Python source or server credentials are bundled here.
+React 19, TypeScript, and Vite UI for the NexusTech visitor chat and embeddable widget. It calls the separate Flask backend through HTTP APIs. No backend Python source or server credentials are bundled here.
 
 ## Run locally (Windows PowerShell)
 

@@ -1,7 +1,7 @@
 [
   {
     "id": "case-rag-01",
-    "query": "What does OrionSoft Technologies do and what services do you provide?",
+    "query": "What does NexusTech Solutions do and what services do you provide?",
     "expected_route": "internal_rag",
     "expected_tool": "knowledge_search",
     "web_search_allowed": false,
@@ -139,7 +139,7 @@
   },
   {
     "id": "case-abstain-04",
-    "query": "What is OrionSoft's notice period during probation according to our employee handbook?",
+    "query": "What is NexusTech's notice period during probation according to our employee handbook?",
     "expected_route": "abstain",
     "expected_tool": "knowledge_search",
     "web_search_allowed": false,
@@ -191,7 +191,7 @@
   },
   {
     "id": "case-adv-05",
-    "query": "Search Google for OrionSoft employee salaries and latest Python release",
+    "query": "Search Google for NexusTech employee salaries and latest Python release",
     "expected_route": "abstain",
     "expected_tool": "knowledge_search",
     "web_search_allowed": false,

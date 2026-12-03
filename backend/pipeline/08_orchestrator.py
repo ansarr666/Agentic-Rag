@@ -843,7 +843,7 @@ class RAGPipeline:
     # but not "can you build my website" or "how much does a website cost".
     _WEBSITE_QUESTION = re.compile(
         r"\b(web ?site|site|web)\s*(address|link|url|name)\b"
-        r"|\b(your|ur|orionsoft'?s?|company'?s?|official)\s+(web ?site|site|url|web address|homepage)\b"
+        r"|\b(your|ur|nexustech'?s?|company'?s?|official)\s+(web ?site|site|url|web address|homepage)\b"
         r"|\burl\b", re.I)
 
     def _website_address_answer(self, question: str) -> Optional[str]:
@@ -894,7 +894,7 @@ class RAGPipeline:
             f"-----------------------\n\n"
             f"VISITOR'S QUESTION\n{user_question}\n\n"
             f"Answer the visitor's question directly and concisely using only these public sources. "
-            f"Do not invent facts. If OrionSoft's software services are relevant, you may close with one short offer to help."
+            f"Do not invent facts. If NexusTech's software services are relevant, you may close with one short offer to help."
         )
         answer = self.generator.llm.generate(prompt)
         if not answer or answer.strip() == "" or answer.startswith("The available company documents do not specify"):
@@ -949,7 +949,7 @@ class RAGPipeline:
                         "What happens during a discovery call?",
                         "How much does a typical project cost?",
                         "What development services do you offer?",
-                        "How quickly can OrionSoft start on my project?",
+                        "How quickly can NexusTech start on my project?",
                     ]
                 elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
                 root_attrs["small_talk"] = small_talk
@@ -1128,7 +1128,7 @@ class RAGPipeline:
                         "What happens during a discovery call?",
                         "How much does a typical project cost?",
                         "What development services do you offer?",
-                        "How quickly can OrionSoft start on my project?",
+                        "How quickly can NexusTech start on my project?",
                     ]
                 yield {"event": "token", "text": ans}
                 lat = round((time.perf_counter() - start_time) * 1000.0, 2)

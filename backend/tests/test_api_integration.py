@@ -57,7 +57,7 @@ def test_db_persistence(tmp_path, monkeypatch):
     assert db_file.exists()
 
     # User upsert
-    db.upsert_user("usr_001", "dev@orionsoft.com", "admin", "oauth")
+    db.upsert_user("usr_001", "dev@example.com", "admin", "oauth")
     
     # Conversation creation and retrieval
     cid = db.create_conversation("usr_001", "Sprint Planning Chat")
@@ -78,8 +78,8 @@ def test_db_persistence(tmp_path, monkeypatch):
     assert messages[1]["role"] == "assistant"
     assert messages[1]["metadata"]["confidence"] == 0.95
 
-    db.save_lead({"lead_id": "lead_001", "conversation_id": cid, "name": "Jane", "email": "jane@orionsoft.com"})
-    db.save_lead({"lead_id": "lead_001", "conversation_id": cid, "name": "Jane Doe", "email": "jane@orionsoft.com"})
+    db.save_lead({"lead_id": "lead_001", "conversation_id": cid, "name": "Jane", "email": "jane@example.com"})
+    db.save_lead({"lead_id": "lead_001", "conversation_id": cid, "name": "Jane Doe", "email": "jane@example.com"})
     saved_leads = db.get_all_leads()
     assert len(saved_leads) == 1
     assert saved_leads[0]["name"] == "Jane Doe"

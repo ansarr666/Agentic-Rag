@@ -37,7 +37,7 @@ def test_multimodal_pdf_disabled_by_default(tmp_path, monkeypatch):
 
     connector = DocumentConnector()
     fake_reader = _make_fake_reader([
-        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "NexusTech Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
         "",
     ])
     with patch("pypdf.PdfReader", return_value=fake_reader), patch("urllib.request.urlopen") as mock_open:
@@ -57,7 +57,7 @@ def test_multimodal_pdf_skips_when_api_key_missing(tmp_path, monkeypatch):
 
     connector = DocumentConnector()
     fake_reader = _make_fake_reader([
-        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "NexusTech Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
         "",
     ])
     with patch("pypdf.PdfReader", return_value=fake_reader), patch("urllib.request.urlopen") as mock_open:
@@ -101,7 +101,7 @@ def test_multimodal_pdf_enriches_sparse_pages_only(tmp_path, monkeypatch):
 
     connector = DocumentConnector()
     fake_reader = _make_fake_reader([
-        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "NexusTech Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
         "",  # sparse visual page
     ])
     with (
@@ -133,7 +133,7 @@ def test_multimodal_pdf_vision_error_degrades_gracefully(tmp_path, monkeypatch):
 
     connector = DocumentConnector()
     fake_reader = _make_fake_reader([
-        "OrionSoft Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
+        "NexusTech Cloud SLA guarantees 99.99% uptime for enterprise deployments worldwide.",
         "",
     ])
     with (

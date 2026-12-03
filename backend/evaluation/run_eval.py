@@ -129,8 +129,8 @@ def run_retrieval_evaluation(config_path: str = "config/config.yaml", rag: Optio
     evaluator = RetrievalEvaluator(k=3)
 
     alias_map = {
-        "OrionSoft_Chatbot_QA.pdf": {"Category.pdf", "OrionSoft_Chatbot_QA.pdf"},
-        "Category.pdf": {"Category.pdf", "OrionSoft_Chatbot_QA.pdf"},
+        "Knowledge_Base_QA.pdf": {"Category.pdf", "Knowledge_Base_QA.pdf"},
+        "Category.pdf": {"Category.pdf", "Knowledge_Base_QA.pdf"},
     }
 
     eval_items = []

@@ -18,7 +18,7 @@ from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
-EMAIL_FROM = os.getenv("EMAIL_FROM", "OrionSoft AI <info@orionsofttechnologies.com>").strip()
+EMAIL_FROM = os.getenv("EMAIL_FROM", "NexusTech AI <info@example.com>").strip()
 EMAIL_REPLY_TO = os.getenv("EMAIL_REPLY_TO", "").strip()
 # Recipients and SMTP credentials come only from the environment (.env); no in-code defaults.
 SALES_NOTIFICATION_EMAIL = os.getenv("SALES_NOTIFICATION_EMAIL", "").strip()
@@ -35,7 +35,7 @@ def _calendar_start(start_time: Optional[datetime]) -> datetime:
 
 
 def generate_calendar_links(
-    title: str = "OrionSoft Discovery Call",
+    title: str = "NexusTech Discovery Call",
     summary: str = "",
     start_time: Optional[datetime] = None,
     duration_minutes: int = 30,
@@ -44,7 +44,7 @@ def generate_calendar_links(
     start_time = _calendar_start(start_time)
     end_time = start_time + timedelta(minutes=duration_minutes)
     details = (
-        "Discovery call with OrionSoft Technologies solutions engineering team.\n\n"
+        "Discovery call with NexusTech Solutions solutions engineering team.\n\n"
         f"Topic: {summary or 'Enterprise Digital Solutions'}\n\n"
         "Our team will connect with you at your designated contact number."
     )
@@ -80,7 +80,7 @@ def generate_calendar_links(
 
 
 def generate_ics(
-    title: str = "OrionSoft Discovery Call",
+    title: str = "NexusTech Discovery Call",
     summary: str = "",
     start_time: Optional[datetime] = None,
     duration_minutes: int = 30,
@@ -100,15 +100,15 @@ def generate_ics(
             .replace("\n", "\\n")
         )
 
-    desc = summary or "Discovery call with OrionSoft Technologies"
+    desc = summary or "Discovery call with NexusTech Solutions"
     return (
         "BEGIN:VCALENDAR\r\n"
         "VERSION:2.0\r\n"
-        "PRODID:-//OrionSoft Technologies//Discovery Call//EN\r\n"
+        "PRODID:-//NexusTech Solutions//Discovery Call//EN\r\n"
         "CALSCALE:GREGORIAN\r\n"
         "METHOD:REQUEST\r\n"
         "BEGIN:VEVENT\r\n"
-        f"UID:discovery-{secrets.token_hex(8)}@orionsofttechnologies.com\r\n"
+        f"UID:discovery-{secrets.token_hex(8)}@example.com\r\n"
         f"DTSTAMP:{dtstamp}\r\n"
         f"DTSTART:{start_time.strftime('%Y%m%dT%H%M%SZ')}\r\n"
         f"DTEND:{end_time.strftime('%Y%m%dT%H%M%SZ')}\r\n"
@@ -148,8 +148,6 @@ def _send(to: str, subject: str, html: str) -> bool:
     smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"
     port = int(os.getenv("SMTP_PORT", "587"))
     user = os.getenv("SMTP_USER", "").strip()
-    if user == "orionsofttechnologies@gmail.com":
-        user = "orionsofttechnologiespvt.ltd@gmail.com"
     password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
     use_tls = os.getenv("SMTP_USE_TLS", "true").lower() in ("true", "1", "yes")
 
@@ -217,7 +215,7 @@ def _send(to: str, subject: str, html: str) -> bool:
                     err_str = str(send_err).lower()
                     if ("not verified" in err_str or "testing emails" in err_str or "please verify a domain" in err_str) and "onboarding@resend.dev" not in payload["from"]:
                         try:
-                            payload["from"] = "OrionSoft AI <onboarding@resend.dev>"
+                            payload["from"] = "NexusTech AI <onboarding@resend.dev>"
                             resend.Emails.send(payload)
                             logger.info("Email sent via Resend fallback (onboarding@resend.dev) to %s", target)
                             delivered_any = True
@@ -342,7 +340,7 @@ def send_sales_alert(lead: Dict[str, Any], event_type: str = "new_lead") -> bool
           {summary_block}
 
           <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid #e2e8f0;">
-            <a href="mailto:{email}?subject=Regarding%20your%20consultation%20with%20OrionSoft" 
+            <a href="mailto:{email}?subject=Regarding%20your%20consultation%20with%20NexusTech" 
                style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;">
                ✉️ Reply via Email
             </a>
@@ -351,7 +349,7 @@ def send_sales_alert(lead: Dict[str, Any], event_type: str = "new_lead") -> bool
         </div>
 
         <div style="background: #f8fafc; padding: 12px 24px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center;">
-          OrionSoft AI Real-time Lead Dispatcher &bull; Delivered to {recipient_label}
+          NexusTech AI Real-time Lead Dispatcher &bull; Delivered to {recipient_label}
         </div>
       </div>
     </body>
@@ -394,7 +392,7 @@ def send_confirmation(
         </div>
         <p style="color: #475569; font-size: 15px;">Hi <strong>{name or 'there'}</strong>,</p>
         <p style="color: #475569; font-size: 15px;">
-          Thank you for reaching out to <strong>OrionSoft Technologies</strong>. Your discovery call request has been confirmed.
+          Thank you for reaching out to <strong>NexusTech Solutions</strong>. Your discovery call request has been confirmed.
         </p>
         <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 18px 22px; margin: 20px 0;">
           <p style="margin: 0 0 6px; color: #166534; font-size: 13px; font-weight: 700;">Your Booking Details</p>
@@ -411,9 +409,9 @@ def send_confirmation(
           A member of our solutions engineering team will reach out to you at <strong>{phone}</strong>.
         </p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
-        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin: 0;">&copy; 2026 OrionSoft Technologies Inc.</p>
+        <p style="color: #94a3b8; font-size: 12px; text-align: center; margin: 0;">&copy; 2026 NexusTech Solutions Inc.</p>
       </div>
     </body>
     </html>
     """
-    return _send(to, "Discovery Call Confirmed - OrionSoft Technologies", html)
+    return _send(to, "Discovery Call Confirmed - NexusTech Solutions", html)

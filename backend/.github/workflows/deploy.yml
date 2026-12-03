@@ -48,10 +48,10 @@ jobs:
             # Install any new dependencies if requirements changed (no cache: the droplet has 1 GB RAM)
             .venv/bin/pip install --no-cache-dir -r requirements.txt --quiet
 
-            # Restart through systemd only (allowed without a password by deploy/sudoers-orion-rag,
+            # Restart through systemd only (allowed without a password by deploy/sudoers-agentic-rag,
             # installed once on the server). No pkill: its pattern would match this script's own shell.
-            echo "==> Restarting orion-rag.service..."
-            sudo -n /usr/bin/systemctl restart orion-rag.service
+            echo "==> Restarting agentic-rag.service..."
+            sudo -n /usr/bin/systemctl restart agentic-rag.service
 
             # Models take a while to load: wait up to 3 minutes, fail the deploy if it never answers.
             echo "==> Waiting for health check..."
@@ -64,5 +64,5 @@ jobs:
               sleep 5
             done
             echo "==> Health check failed. Recent service log:"
-            journalctl -u orion-rag.service -n 50 --no-pager || true
+            journalctl -u agentic-rag.service -n 50 --no-pager || true
             exit 1

@@ -1,6 +1,6 @@
 (function () {
-  if (window.__orionsoftWidgetLoaded) return;
-  window.__orionsoftWidgetLoaded = true;
+  if (window.__agenticWidgetLoaded) return;
+  window.__agenticWidgetLoaded = true;
 
   var script = document.currentScript;
   var scriptOrigin = '';
@@ -16,7 +16,7 @@
   var CLOSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
   var launcher = document.createElement('button');
-  launcher.setAttribute('aria-label', 'Open OrionSoft assistant');
+  launcher.setAttribute('aria-label', 'Open NexusTech assistant');
   launcher.innerHTML = BOT_ICON;
   Object.assign(launcher.style, {
     position: 'fixed',
@@ -61,7 +61,7 @@
 
   var iframe = document.createElement('iframe');
   iframe.src = baseUrl + '/widget';
-  iframe.setAttribute('title', 'OrionSoft Assistant');
+  iframe.setAttribute('title', 'NexusTech Assistant');
   Object.assign(iframe.style, { width: '100%', height: '100%', border: 'none' });
 
   container.appendChild(iframe);
@@ -73,7 +73,7 @@
   });
 
   window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'orionsoft:close') {
+    if (e.data && e.data.type === 'agentic-rag:close') {
       container.style.display = 'none';
       launcher.innerHTML = BOT_ICON;
     }

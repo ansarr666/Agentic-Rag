@@ -6,7 +6,7 @@
 
 | Metric / Dimension | Value / Specification |
 | :--- | :--- |
-| **System** | OrionSoft Enterprise Conversational Agent & RAG Pipeline |
+| **System** | NexusTech Enterprise Conversational Agent & RAG Pipeline |
 | **Domain** | Enterprise Knowledge Retrieval, Lead Qualification, & Automated Scheduling |
 | **Architecture** | Hybrid Tool Planner (`AgentRouter`), Pre-Filtered Dense + Sparse Retrieval, Cross-Encoder Reranker, 2-Layer CCR, AST Math Engine, SSE Streaming & OTel Tracing |
 | **Tech Stack** | Python 3.11, Flask, NumPy VectorStore, BM25Okapi, Sentence-Transformers, React 19, TypeScript, Supabase PostgreSQL, SMTP/Resend |
@@ -33,7 +33,7 @@ Enterprises deploying conversational AI face severe structural challenges when m
 
 ## 2. System Architecture & Information Flow
 
-The OrionSoft Enterprise Agentic RAG platform decouples incoming queries into autonomous decision paths, pairing hybrid retrieval with deterministic AST computation and an evidence sufficiency gate before synthesis.
+The Agentic RAG platform decouples incoming queries into autonomous decision paths, pairing hybrid retrieval with deterministic AST computation and an evidence sufficiency gate before synthesis.
 
 ```
                               ┌─────────────────────────────┐

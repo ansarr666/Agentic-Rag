@@ -527,7 +527,7 @@ def public_lead():
                     lead["company"] = company or lead.get("company", "")
                     lead["project_requirement"] = clean("project_requirement", 3000) or lead.get("project_requirement", "")
                     lead["conversation_summary"] = clean("conversation_summary", 5000) or lead.get("conversation_summary", "")
-                    lead["requested_action"] = clean("requested_action", 200) or lead.get("requested_action", "Talk to an OrionSoft expert")
+                    lead["requested_action"] = clean("requested_action", 200) or lead.get("requested_action", "Talk to an NexusTech expert")
                     lead["intent_level"] = clean("intent_level", 40) or lead.get("intent_level", "medium")
                     lead["updated_at"] = now
                     _atomic_write_json(leads_path, leads)
@@ -557,7 +557,7 @@ def public_lead():
             "budget": clean("budget", 120),
             "intent_level": clean("intent_level", 40) or "medium",
             "conversation_summary": clean("conversation_summary", 5000),
-            "requested_action": clean("requested_action", 200) or "Talk to an OrionSoft expert",
+            "requested_action": clean("requested_action", 200) or "Talk to an NexusTech expert",
             "timestamp": now,
             "message": clean("project_requirement", 3000)
         }
@@ -762,7 +762,7 @@ def public_intent():
     lead_id = str(data.get("lead_id") or "").strip()[:64]
     conversation_id = str(data.get("conversation_id") or "").strip()[:64]
     summary = str(data.get("summary") or "").strip()[:5000]
-    action = str(data.get("requested_action") or "Talk to an OrionSoft expert").strip()[:200]
+    action = str(data.get("requested_action") or "Talk to an NexusTech expert").strip()[:200]
     phone = str(data.get("phone") or "").strip()[:40]
 
     if not lead_id:
@@ -772,7 +772,7 @@ def public_intent():
 
     from email_service import generate_calendar_links
     cal_links = generate_calendar_links(
-        title="OrionSoft Discovery Call",
+        title="NexusTech Discovery Call",
         summary=summary,
     )
 

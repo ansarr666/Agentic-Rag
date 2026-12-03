@@ -34,13 +34,13 @@ class TestSemanticCacheCore:
     def test_semantic_cache_hit_on_paraphrased_query(self, embedder):
         cache = SemanticCache(similarity_threshold=0.90)
 
-        q1 = "What software development services does OrionSoft provide?"
-        q2 = "Which software development services do you offer at OrionSoft?"
+        q1 = "What software development services does NexusTech provide?"
+        q2 = "Which software development services do you offer at NexusTech?"
 
         emb1 = np.array(embedder.embed_query(q1), dtype=np.float32)
         emb2 = np.array(embedder.embed_query(q2), dtype=np.float32)
 
-        answer_text = "OrionSoft provides custom software development, mobile apps, and AI solutions."
+        answer_text = "NexusTech provides custom software development, mobile apps, and AI solutions."
         suggestions = ["How much does it cost?", "Can you build a mobile app?"]
 
         # Store q1
@@ -93,7 +93,7 @@ class TestSemanticCacheCore:
         emb = np.ones(384, dtype=np.float32)
 
         cache.store("What services do you offer?", emb, "Answer 1", [])
-        cache.store("How do I contact OrionSoft?", emb, "Answer 2", [])
+        cache.store("How do I contact NexusTech?", emb, "Answer 2", [])
         assert cache.get_stats()["entries_count"] == 2
 
         cache.clear()
@@ -149,13 +149,13 @@ class TestLatencyAndQualityComparison:
     def test_latency_improvement_sub_15ms(self, embedder):
         cache = SemanticCache(similarity_threshold=0.90)
 
-        q1 = "What software development services does OrionSoft provide?"
-        q2 = "Which software development services does OrionSoft offer?"
+        q1 = "What software development services does NexusTech provide?"
+        q2 = "Which software development services does NexusTech offer?"
 
         emb1 = np.array(embedder.embed_query(q1), dtype=np.float32)
         emb2 = np.array(embedder.embed_query(q2), dtype=np.float32)
 
-        standard_answer = "OrionSoft provides custom web development, mobile apps, and AI solutions."
+        standard_answer = "NexusTech provides custom web development, mobile apps, and AI solutions."
         cache.store(q1, emb1, standard_answer, ["How much does it cost?", "Can you build mobile apps?"])
 
         # Measure lookup time

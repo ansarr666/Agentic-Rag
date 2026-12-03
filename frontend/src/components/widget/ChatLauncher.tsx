@@ -14,15 +14,15 @@ export function ChatLauncher({ isOpen, showLabel, onClick }: Props) {
       type="button"
       onClick={onClick}
       className={`os-launcher ${expanded ? 'os-launcher--labeled' : ''}`}
-      aria-label={isOpen ? 'Close OrionSoft AI' : 'Open OrionSoft AI'}
+      aria-label={isOpen ? 'Close NexusTech AI' : 'Open NexusTech AI'}
       aria-expanded={isOpen}
-      aria-controls="orionsoft-chat-window"
+      aria-controls="agentic-chat-window"
     >
       <span className="os-launcher__icon">
         {isOpen ? <MessageCircle aria-hidden="true" /> : <Bot aria-hidden="true" />}
       </span>
       <span className={`os-launcher__label ${expanded ? 'is-visible' : ''}`}>
-        OrionSoft AI
+        NexusTech AI
       </span>
     </button>
   );

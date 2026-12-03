@@ -36,7 +36,7 @@ def test_gemini_sse_stream_parses_delta_chunks(monkeypatch):
     """LLMProvider.generate_stream parses Gemini SSE frames incrementally."""
     monkeypatch.setattr(LLMProvider, "_gemini_cooldown", {})
     sse_payload = (
-        'data: {"candidates":[{"content":{"parts":[{"text":"OrionSoft "}]}}]}\n\n'
+        'data: {"candidates":[{"content":{"parts":[{"text":"NexusTech "}]}}]}\n\n'
         'data: {"candidates":[{"content":{"parts":[{"text":"builds AI systems."}]}}]}\n\n'
         'data: [DONE]\n\n'
     ).encode("utf-8")
@@ -51,9 +51,9 @@ def test_gemini_sse_stream_parses_delta_chunks(monkeypatch):
     provider = LLMProvider(provider="gemini", timeout_seconds=5.0)
     with patch.dict("os.environ", {"GEMINI_API_KEY": "fake_key"}):
         with patch("urllib.request.urlopen", return_value=_FakeResp(sse_payload)):
-            chunks = list(provider.generate_stream("What does OrionSoft do?"))
+            chunks = list(provider.generate_stream("What does NexusTech do?"))
 
-    assert "".join(chunks) == "OrionSoft builds AI systems."
+    assert "".join(chunks) == "NexusTech builds AI systems."
 
 
 def test_sse_conversation_stream_endpoint_and_persistence(tmp_path, monkeypatch):

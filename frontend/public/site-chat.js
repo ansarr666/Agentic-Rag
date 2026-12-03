@@ -1,19 +1,19 @@
 /*
-  OrionSoft website chat launcher (orionsofttechnologies.com).
+  NexusTech website chat launcher (example.com).
 
   Embed once in WordPress, then never edit WordPress again:
-    <script src="https://gentic-rag-frontend.netlify.app/orionsoft-site.js" async></script>
+    <script src="https://agentic-rag.example.com/site-chat.js" async></script>
 
   Every change to this file or the app ships with the next Netlify deploy.
   Look matches the snippet previously pasted into WordPress (left-side button,
   "Chat with OrionAI" label), with a smaller box that is never cut off on phones.
 */
 (function () {
-  if (window.__orionsoftSiteChatLoaded) return;
-  window.__orionsoftSiteChatLoaded = true;
+  if (window.__agenticSiteChatLoaded) return;
+  window.__agenticSiteChatLoaded = true;
 
   var script = document.currentScript;
-  var baseUrl = 'https://gentic-rag-frontend.netlify.app';
+  var baseUrl = 'https://agentic-rag.example.com';
   if (script && script.src) {
     try { baseUrl = new URL(script.src).origin; } catch {}
   }
@@ -34,7 +34,7 @@
   var label = document.createElement('div');
 
   f.src = baseUrl + '/widget';
-  f.title = 'OrionSoft AI Assistant';
+  f.title = 'NexusTech AI Assistant';
   f.style.cssText = [
     'position:fixed',
     'left:10px',
@@ -160,7 +160,7 @@
 
   // The chat's own close button asks the host page to close the box.
   window.addEventListener('message', function (e) {
-    if (e.origin === baseUrl && e.data && e.data.type === 'orionsoft:close' && open) {
+    if (e.origin === baseUrl && e.data && e.data.type === 'agentic-rag:close' && open) {
       setOpen(false);
     }
   });

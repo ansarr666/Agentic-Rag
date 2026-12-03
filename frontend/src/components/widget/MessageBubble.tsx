@@ -14,7 +14,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user';
 
   return (
-    <article className={`os-message-row ${isUser ? 'is-user' : ''}`} aria-label={`${isUser ? 'You' : 'OrionSoft AI'} said`}>
+    <article className={`os-message-row ${isUser ? 'is-user' : ''}`} aria-label={`${isUser ? 'You' : 'NexusTech AI'} said`}>
       {!isUser && <span className="os-ai-mark"><Bot aria-hidden="true" /></span>}
       <div className={`os-message-bubble ${message.tone === 'error' ? 'is-error' : ''}`}>
         {message.content.split('\n').map(renderLine)}

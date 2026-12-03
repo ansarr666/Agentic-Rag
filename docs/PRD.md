@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD)
 
-## Project: OrionSoft Enterprise Agentic RAG Platform
+## Project: Agentic RAG Platform
 **Document Version**: 2.2.0  
 **Status**: Reconciled with Post-Split Public Chatbot Architecture  
 **Date**: December 2026  
@@ -12,9 +12,9 @@
 ---
 
 ## 1. Executive Summary
-The **OrionSoft Enterprise Agentic RAG Platform** is an AI-powered conversational and knowledge orchestration platform. It is engineered to solve enterprise knowledge silos and customer sales engagement by autonomously routing, retrieving, evaluating, and synthesizing factual responses with **zero hallucination**, **verifiable citations**, and **strict enterprise privacy safeguards**.
+The **Agentic RAG Platform** is an AI-powered conversational and knowledge orchestration platform. It is engineered to solve enterprise knowledge silos and customer sales engagement by autonomously routing, retrieving, evaluating, and synthesizing factual responses with **zero hallucination**, **verifiable citations**, and **strict enterprise privacy safeguards**.
 
-The product surface is a public website solution consultant at `/` and as an embeddable widget at `/widget`. It guides prospective clients through OrionSoft's digital services, captures leads, and answers service inquiries without leaking confidential internal data. Operators access visitor records through Supabase; internal RAG and integration functions remain available through protected backend APIs.
+The product surface is a public website solution consultant at `/` and as an embeddable widget at `/widget`. It guides prospective clients through NexusTech's digital services, captures leads, and answers service inquiries without leaking confidential internal data. Operators access visitor records through Supabase; internal RAG and integration functions remain available through protected backend APIs.
 
 ---
 
@@ -26,7 +26,7 @@ The product surface is a public website solution consultant at `/` and as an emb
 - **Inflexible Retrieval**: Dense vector search alone misses exact keywords and codes; keyword search alone misses semantic intent.
 - **Opaque Reasoning**: Enterprises cannot see *why* an agent selected a tool or route, nor can they measure retrieval accuracy.
 
-### Solution Provided by OrionSoft Agentic RAG:
+### Solution Provided by Agentic RAG:
 - **Negative Abstention (Rule 6)**: The agent explicitly refuses to answer if verified supporting evidence is not present in approved documents.
 - **Deterministic AST Math**: Arithmetic and financial percentages are evaluated via an isolated Abstract Syntax Tree rather than generative text estimation.
 - **Anti-Exfiltration Gate**: Confidential employee/internal terms are strictly blocked from external public routing.
@@ -38,8 +38,8 @@ The product surface is a public website solution consultant at `/` and as an emb
 
 | Persona | Role | Primary Goal | Key Features Used |
 | :--- | :--- | :--- | :--- |
-| **Website Visitor / Prospect** | External Client | Learn about OrionSoft services and request discovery calls. | Visitor Chat, Lead Form, Conversational API. |
-| **Operator** | OrionSoft Staff | Review leads and conversations or maintain integrations. | Supabase and protected backend APIs. |
+| **Website Visitor / Prospect** | External Client | Learn about NexusTech services and request discovery calls. | Visitor Chat, Lead Form, Conversational API. |
+| **Operator** | NexusTech Staff | Review leads and conversations or maintain integrations. | Supabase and protected backend APIs. |
 
 ---
 
@@ -53,7 +53,7 @@ The product surface is a public website solution consultant at `/` and as an emb
   4. `web_search`: Authoritative domain whitelist search for public tech releases.
   5. `abstain`: Immediate refusal for out-of-scope or unanswerable queries.
 - **FR-1.2**: Confidential internal topics (salaries, leave policies, internal budgets, grievances) must NEVER route to external web search, even under adversarial prompt injections.
-- **FR-1.3**: Single-word or ambiguous queries (e.g., "israel", "pricing") must trigger a helpful service clarification prompt presenting OrionSoft core offerings with dynamic suggestion chips.
+- **FR-1.3**: Single-word or ambiguous queries (e.g., "israel", "pricing") must trigger a helpful service clarification prompt presenting NexusTech core offerings with dynamic suggestion chips.
 
 ### FR-2: Knowledge Ingestion & Dual Indexing
 - **FR-2.1**: Support ingestion of `.pdf`, `.docx`, `.txt`, `.md`, and `.html` files.
@@ -80,7 +80,7 @@ The product surface is a public website solution consultant at `/` and as an emb
 
 ### FR-6: Public Website Chatbot & Lead Generation
 - **FR-6.1**: Public REST API (`POST /api/public/conversation`) accepting multi-turn chat history with persona isolation.
-- **FR-6.2**: Contextual dynamic suggestion chips returned with each response guiding prospects toward OrionSoft digital services.
+- **FR-6.2**: Contextual dynamic suggestion chips returned with each response guiding prospects toward NexusTech digital services.
 - **FR-6.3**: Lead Gate (`POST /api/public/lead`): Captures Full Name, Email, Country Code + 10-digit Phone, and optional Company before opening the chat.
 - **FR-6.4**: Multi-Layer Email Verification: Accepts both work and personal email providers (Gmail, Yahoo, Hotmail, Outlook, iCloud, AOL, Zoho, ProtonMail). Screens against syntax regex, 50+ disposable/temporary domains (`DISPOSABLE_EMAIL_DOMAINS`), dummy inputs, and live DNS MX/A domain existence checking. Known personal providers bypass DNS check for reliability.
 - **FR-6.5**: *(Legacy / Removed)* OTP verification endpoints (`/api/public/otp/*`) were removed in the simplified lead-gate flow.

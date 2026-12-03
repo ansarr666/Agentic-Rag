@@ -56,7 +56,7 @@ def _get_otel_tracer():
             from opentelemetry.sdk.trace import TracerProvider
             from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
 
-            service_name = os.getenv("OTEL_SERVICE_NAME", "orionsoft-agentic-rag")
+            service_name = os.getenv("OTEL_SERVICE_NAME", "agentic-rag")
             provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
             endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
             if endpoint:

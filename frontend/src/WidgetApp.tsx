@@ -10,12 +10,12 @@ import { TypingIndicator } from './components/widget/TypingIndicator';
 import type { ChatMessage, HistoryTurn, LeadGateData, SuggestedQuestion } from './components/widget/types';
 import { apiUrl } from './api';
 
-const STORAGE_KEY = 'orionsoft-ai-conversation-v5';
+const STORAGE_KEY = 'agentic-rag-conversation-v5';
 
 // Clear legacy session storage so tests and visitors always see the lead form on new version
 try {
   if (typeof window !== 'undefined') {
-    ['orionsoft-ai-conversation-v1', 'orionsoft-ai-conversation-v2', 'orionsoft-ai-conversation-v3', 'orionsoft-ai-conversation-v4'].forEach(
+    ['agentic-rag-conversation-v1', 'agentic-rag-conversation-v2', 'agentic-rag-conversation-v3', 'agentic-rag-conversation-v4'].forEach(
       (k) => sessionStorage.removeItem(k)
     );
   }
@@ -24,7 +24,7 @@ try {
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  content: "Hi 👋 I'm OrionSoft AI.\n\nThink of me as your first step toward building smarter technology.\n\nI can help you explore **AI, Generative AI, intelligent automation, custom software, data solutions, and more** — and understand how OrionSoft can turn your idea into a real-world solution.\n\n**What are you looking to build or solve?**",
+  content: "Hi 👋 I'm NexusTech AI.\n\nThink of me as your first step toward building smarter technology.\n\nI can help you explore **AI, Generative AI, intelligent automation, custom software, data solutions, and more** — and understand how NexusTech can turn your idea into a real-world solution.\n\n**What are you looking to build or solve?**",
 };
 
 const message = (role: ChatMessage['role'], content: string, tone?: ChatMessage['tone']): ChatMessage => ({
@@ -91,7 +91,7 @@ export default function WidgetApp() {
   const closeChat = () => {
     setIsOpen(false);
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'orionsoft:close' }, '*');
+      window.parent.postMessage({ type: 'agentic-rag:close' }, '*');
     }
     window.setTimeout(() => document.querySelector<HTMLButtonElement>('.os-launcher')?.focus(), 0);
   };
@@ -120,7 +120,7 @@ export default function WidgetApp() {
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const data = event.data;
-      if (!data || typeof data !== 'object' || data.type !== 'orionsoft:open') return;
+      if (!data || typeof data !== 'object' || data.type !== 'agentic-rag:open') return;
       setIsOpen(true);
       if (data.mode === 'expert') {
         if (phase === 'chat' && leadId) {
@@ -364,7 +364,7 @@ export default function WidgetApp() {
   const resetChat = () => {
     try {
       sessionStorage.removeItem(STORAGE_KEY);
-      ['orionsoft-ai-conversation-v1', 'orionsoft-ai-conversation-v2', 'orionsoft-ai-conversation-v3', 'orionsoft-ai-conversation-v4', 'orionsoft-ai-conversation-v5'].forEach(
+      ['agentic-rag-conversation-v1', 'agentic-rag-conversation-v2', 'agentic-rag-conversation-v3', 'agentic-rag-conversation-v4', 'agentic-rag-conversation-v5'].forEach(
         (k) => sessionStorage.removeItem(k)
       );
     } catch {}
@@ -385,7 +385,7 @@ export default function WidgetApp() {
     <div className="os-widget-root">
       {!isOpen && <ChatLauncher isOpen={false} showLabel={showLabel} onClick={() => setIsOpen(true)} />}
       {isOpen && (
-        <section id="orionsoft-chat-window" className="os-chat-window" role="dialog" aria-labelledby="orionsoft-chat-title">
+        <section id="agentic-chat-window" className="os-chat-window" role="dialog" aria-labelledby="agentic-chat-title">
           <ChatHeader onReset={resetChat} />
           <main className="os-chat-messages" aria-live="polite" aria-busy={loading}>
             {phase === 'lead' ? (
@@ -484,7 +484,7 @@ export default function WidgetApp() {
           {phase === 'chat' && (
             <ChatInput value={input} disabled={loading} onChange={setInput} onSubmit={() => void sendMessage()} />
           )}
-          <footer>AI-powered guidance from OrionSoft Technologies</footer>
+          <footer>AI-powered guidance from NexusTech Solutions</footer>
         </section>
       )}
     </div>

@@ -1,6 +1,6 @@
 # Technical Requirements Document (TRD)
 
-## Project: OrionSoft Enterprise Agentic RAG Platform
+## Project: Agentic RAG Platform
 **Document Version**: 2.2.0  
 **Status**: Reconciled with Current Codebase  
 **Date**: December 2026  

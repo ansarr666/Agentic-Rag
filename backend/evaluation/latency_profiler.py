@@ -36,7 +36,7 @@ def profile_components(num_runs: int = 3):
     rag = RAGPipeline(config, project_root=PROJECT_ROOT)
 
     test_queries = [
-        "What software development services does OrionSoft provide?",
+        "What software development services does NexusTech provide?",
         "Can you build a mobile app for iOS and Android?",
         "How much does a custom CRM or website cost?",
     ]

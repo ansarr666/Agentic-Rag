@@ -36,7 +36,7 @@ class TestLLMProviderFallbackAndRecovery:
 
         with patch.object(provider, "_gemini_generate_content", side_effect=mock_slow_call):
             with patch.dict("os.environ", {"GEMINI_API_KEY": "fake_key"}):
-                result = provider.generate("What is OrionSoft's leave policy?")
+                result = provider.generate("What is NexusTech's leave policy?")
                 # Must fall back without crashing or hanging indefinitely
                 assert result is not None
                 assert len(result) > 0
@@ -101,11 +101,11 @@ class TestConversationalGeneratorRecovery:
         context_chunk = type("Chunk", (), {
             "chunk_id": "c1",
             "doc_id": "QA.pdf",
-            "text": "Q: What does OrionSoft do?\nA: We build custom software, web portals, and mobile apps."
+            "text": "Q: What does NexusTech do?\nA: We build custom software, web portals, and mobile apps."
         })()
 
         answer, suggestions, latency = generator.generate_conversational_response(
-            "What does OrionSoft do?",
+            "What does NexusTech do?",
             [context_chunk]
         )
 
@@ -126,7 +126,7 @@ class TestConversationalGeneratorRecovery:
         )
 
         assert answer is not None
-        assert "OrionSoft" in answer
+        assert "NexusTech" in answer
         assert len(suggestions) == 4
 
 

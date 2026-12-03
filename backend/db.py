@@ -485,7 +485,7 @@ def save_lead(lead: Dict[str, Any]) -> None:
             lead.get("budget", ""),
             lead.get("intent_level", "medium"),
             lead.get("conversation_summary", ""),
-            lead.get("requested_action", "Talk to an OrionSoft expert"),
+            lead.get("requested_action", "Talk to an NexusTech expert"),
             lead.get("phone", ""),
             now,
             now,

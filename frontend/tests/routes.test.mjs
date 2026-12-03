@@ -13,7 +13,7 @@ test('standalone UI pages and runtime API config are served', async () => {
     for (const [path, root] of [
       ['/', 'widget-root'],
       ['/widget', 'widget-root'],
-      ['/demo', 'OrionSoft'],
+      ['/demo', 'NexusTech'],
     ]) {
       const response = await fetch(origin + path);
       assert.equal(response.status, 200, path);

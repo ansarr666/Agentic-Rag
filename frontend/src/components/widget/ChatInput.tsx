@@ -17,10 +17,10 @@ export function ChatInput({ value, disabled, onChange, onSubmit }: Props) {
 
   return (
     <form className="os-chat-input" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <label htmlFor="orionsoft-chat-input" className="sr-only">Type your message</label>
+      <label htmlFor="agentic-chat-input" className="sr-only">Type your message</label>
       <textarea
         ref={inputRef}
-        id="orionsoft-chat-input"
+        id="agentic-chat-input"
         value={value}
         disabled={disabled}
         rows={1}

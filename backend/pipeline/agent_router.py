@@ -64,7 +64,7 @@ _COMBO_PRIORITY = ("booking", "bye", "thanks", "greeting", "negation", "affirmat
 
 SMALL_TALK_REPLIES = {
     "greeting": (
-        "Hi! I'm OrionSoft AI. I can help you explore our software development, mobile apps, "
+        "Hi! I'm NexusTech AI. I can help you explore our software development, mobile apps, "
         "AI solutions, cloud services, and company information. What would you like to know?"
     ),
     "thanks": "You're welcome! Let me know if you need anything else, or feel free to reach out whenever you're ready.",
@@ -73,7 +73,7 @@ SMALL_TALK_REPLIES = {
     "affirmation": "Got it! What would you like to know?",
     "negation": "No problem! Feel free to reach out anytime if you have questions or want to discuss a project in the future. Have a great day!",
     "filler": (
-        "I'm here! Feel free to ask about OrionSoft's services, software development, "
+        "I'm here! Feel free to ask about NexusTech's services, software development, "
         "mobile apps, AI solutions, or project pricing whenever you're ready."
     ),
     "booking": (
@@ -183,7 +183,7 @@ class AgentRouter:
     # Internal confidential concepts that must NEVER trigger external web search
     CONFIDENTIAL_INTERNAL_TERMS = [
         "policy", "probation", "leave", "notice period", "handbook", "salary",
-        "compensation", "stipend", "reimbursement", "orionsoft", "company policy",
+        "compensation", "stipend", "reimbursement", "nexustech", "company policy",
         "client list", "internal tool", "confidential", "hr rule", "director",
         "contract", "employment", "nda", "appraisal"
     ]
@@ -233,7 +233,7 @@ class AgentRouter:
         if any(rx.search(q) for rx in cls._CONFIDENTIAL_REGEXES):
             return True
         # Mentioning company name alongside internal HR/org nouns
-        if re.search(r"\borionsoft\b", q, re.I) and re.search(r"\b(?:employee|staff|hr|director|internal|handbook|leave)\b", q, re.I):
+        if re.search(r"\bnexustech\b", q, re.I) and re.search(r"\b(?:employee|staff|hr|director|internal|handbook|leave)\b", q, re.I):
             return True
         return False
 
@@ -319,7 +319,7 @@ class AgentRouter:
             f"AVAILABLE TOOLS:\n{tools_desc}\n\n"
             f"USER QUERY: {query}\n\n"
             "Select the best route. Choose 'internal_rag' for company services, policies, capabilities, or docs. "
-            "Choose 'web_search' ONLY for external public tech versions/docs unrelated to OrionSoft. "
+            "Choose 'web_search' ONLY for external public tech versions/docs unrelated to NexusTech. "
             "Choose 'multi_tool' ONLY when the user wants to look up an internal company figure AND calculate with it. "
             "If the query has multiple parts, list concise sub_queries (max 3)."
         )

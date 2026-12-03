@@ -1,4 +1,4 @@
-"""Safe Semantic Caching Layer for OrionSoft Conversational AI.
+"""Safe Semantic Caching Layer for NexusTech Conversational AI.
 
 Provides sub-15ms cached responses for common public prospect inquiries
 while enforcing strict isolation:

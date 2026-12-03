@@ -1,4 +1,4 @@
-# OrionSoft Agentic RAG Platform — Engineering & Operational Handoff Document
+# Agentic RAG Platform — Engineering & Operational Handoff Document
 
 **Document Version:** 1.2.0  
 **Last Updated:** December 2026  
@@ -10,7 +10,7 @@
 
 ## 1. System Overview & Architecture
 
-The OrionSoft Agentic RAG Platform is a production-grade enterprise conversational engine delivering **zero-hallucination knowledge retrieval**, **deterministic arithmetic evaluation**, and **automated lead qualification**.
+The Agentic RAG Platform is a production-grade enterprise conversational engine delivering **zero-hallucination knowledge retrieval**, **deterministic arithmetic evaluation**, and **automated lead qualification**.
 
 ### Architectural Core
 1. **Autonomous Multi-Path Router**: Categorizes incoming queries across internal RAG, deterministic AST calculation, curated external web search, and abstention (`AgentRouter`).
@@ -32,8 +32,8 @@ The OrionSoft Agentic RAG Platform is a production-grade enterprise conversation
 | **Server Host** | Ubuntu 24.04 LTS Cloud VM | IP: `<SERVER_IP>` |
 | **App Directory** | `/home/deploy/Agentic-Rag-backend-` | Deploy User: `deploy` |
 | **Python VirtualEnv** | Python 3.11+ Virtual Environment | `/home/deploy/Agentic-Rag-backend-/.venv` |
-| **App Server (WSGI)** | Gunicorn (1 worker, 2 threads, 120s timeout; set in orion-rag.service) | Bound to `127.0.0.1:5000` |
-| **Process Manager** | Systemd Service (`orion-rag.service`) | `/etc/systemd/system/orion-rag.service` |
+| **App Server (WSGI)** | Gunicorn (1 worker, 2 threads, 120s timeout; set in agentic-rag.service) | Bound to `127.0.0.1:5000` |
+| **Process Manager** | Systemd Service (`agentic-rag.service`) | `/etc/systemd/system/agentic-rag.service` |
 | **Reverse Proxy** | Nginx with SSL (Let's Encrypt / Certbot) | `/etc/nginx/sites-available/api.example.com` |
 | **Public API Domain** | `https://api.example.com` | DNS A Record pointing to `<SERVER_IP>` |
 | **Swap Memory** | 2.0 GB Swapfile (`/swapfile`) | Prevents OOM-killer termination during model loads |
@@ -53,7 +53,7 @@ APP_VERSION=1.1.0
 ALLOWED_ORIGINS=https://widget.example.com,https://www.example.com
 
 # ── Email & Notification Configuration ──
-EMAIL_FROM=OrionSoft AI <noreply@example.com>
+EMAIL_FROM=NexusTech AI <noreply@example.com>
 EMAIL_REPLY_TO=sales@example.com
 
 # Comma-separated sales alert recipients (stored in .env only):
@@ -89,7 +89,7 @@ RAG_DB_PATH=data/app.db
 ### Method 1: Safe One-Line Deploy Command (Recommended)
 Paste this single chained command in the Droplet Console:
 ```bash
-cd /home/deploy/Agentic-Rag-backend- && git pull origin main && sudo systemctl restart orion-rag.service
+cd /home/deploy/Agentic-Rag-backend- && git pull origin main && sudo systemctl restart agentic-rag.service
 ```
 
 ### Method 2: Using the Makefile Target
@@ -108,7 +108,7 @@ cd /home/deploy/Agentic-Rag-backend- && ./update.sh
 
 ### Check Systemd Service Status
 ```bash
-systemctl status orion-rag.service --no-pager
+systemctl status agentic-rag.service --no-pager
 ```
 *Expected: `active (running)` in green.*
 
@@ -144,10 +144,10 @@ curl -s https://api.example.com/api/health
 
 ```bash
 # Restart backend service:
-sudo systemctl restart orion-rag.service
+sudo systemctl restart agentic-rag.service
 
 # Stream live backend execution logs:
-journalctl -u orion-rag.service -f -n 50
+journalctl -u agentic-rag.service -f -n 50
 
 # Restart Nginx web server:
 sudo systemctl reload nginx
@@ -165,7 +165,7 @@ ss -tulpn | grep 5000
 * **Fix**:
   ```bash
   fuser -k 5000/tcp || true
-  sudo systemctl restart orion-rag.service
+  sudo systemctl restart agentic-rag.service
   ```
 
 ### 2. "Out of Memory" (OOM) Termination
@@ -199,7 +199,7 @@ Paste right before the closing `</body>` tag on any CMS (WordPress, Webflow, Sho
 <iframe 
   src="https://widget.example.com/widget" 
   style="width: 100%; height: 700px; border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);"
-  title="OrionSoft AI Assistant">
+  title="NexusTech AI Assistant">
 </iframe>
 ```
 
@@ -211,5 +211,5 @@ Paste right before the closing `</body>` tag on any CMS (WordPress, Webflow, Sho
 - [x] Pure English enforcement active on all responses and suggested pill questions
 - [x] Real-time sales alerts delivered via SMTP (with Resend API fallback)
 - [x] Nginx reverse proxy configured with TLS (`api.example.com`)
-- [x] Systemd persistent watchdog service active (`orion-rag.service`)
+- [x] Systemd persistent watchdog service active (`agentic-rag.service`)
 - [x] Public health endpoint returning HTTP 200 OK

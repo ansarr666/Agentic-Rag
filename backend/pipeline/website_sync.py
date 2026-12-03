@@ -52,7 +52,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-USER_AGENT = "OrionSoftKnowledgeBot/1.0 (+site content sync)"
+USER_AGENT = "AgenticRAGKnowledgeBot/1.0 (+site content sync)"
 MAX_PAGE_BYTES = 3 * 1024 * 1024
 SKIP_EXTENSIONS = (
     ".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".ico", ".css", ".js", ".json", ".xml",

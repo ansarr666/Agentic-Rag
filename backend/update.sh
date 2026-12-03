@@ -7,9 +7,9 @@ cd "$DIR"
 echo "==> Pulling latest changes from main branch..."
 git pull origin main
 
-echo "==> Restarting orion-rag.service..."
+echo "==> Restarting agentic-rag.service..."
 if command -v systemctl &> /dev/null; then
-    sudo systemctl restart orion-rag.service 2>/dev/null || systemctl restart orion-rag.service 2>/dev/null || {
+    sudo systemctl restart agentic-rag.service 2>/dev/null || systemctl restart agentic-rag.service 2>/dev/null || {
         echo "==> systemctl failed, restarting gunicorn directly..."
         pkill -f "gunicorn" || true
         sleep 2
@@ -23,7 +23,7 @@ fi
 
 echo "==> Verifying service status..."
 sleep 2
-sudo systemctl status orion-rag.service --no-pager 2>/dev/null || true
+sudo systemctl status agentic-rag.service --no-pager 2>/dev/null || true
 
 echo "==> Health Check:"
 curl -I http://127.0.0.1:5000/api/health || curl -I http://127.0.0.1:5000/

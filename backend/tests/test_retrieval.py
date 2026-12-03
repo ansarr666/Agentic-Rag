@@ -143,7 +143,7 @@ def test_prefiltered_hybrid_retrieval_prevents_rbac_starvation(tmp_path):
         DocumentChunk(
             chunk_id="pub_1",
             doc_id="public_services.txt",
-            text="OrionSoft provides enterprise cloud migration services on AWS and GCP.",
+            text="NexusTech provides enterprise cloud migration services on AWS and GCP.",
             chunk_index=0,
             token_count=11,
             metadata={"audience": ["prospect", "admin"], "access_roles": ["all"]},
@@ -171,7 +171,7 @@ def test_neighbor_window_context_expansion_and_deduplication(tmp_path):
         DocumentChunk(
             chunk_id="doc_c0",
             doc_id="handbook.md",
-            text="Section 1: Overview of OrionSoft cloud engineering.",
+            text="Section 1: Overview of NexusTech cloud engineering.",
             chunk_index=0,
             token_count=8,
             metadata={"chunk_index": 0, "audience": ["prospect"]},

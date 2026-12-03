@@ -60,9 +60,9 @@ def build_calibration_suite(
         {
             "sample_id": "probe_supported_exact",
             "stratum": "clean_supported",
-            "query": "What uptime SLA does OrionSoft Enterprise provide?",
-            "contexts": ["OrionSoft Enterprise Cloud includes a 99.95% uptime SLA with 24/7 response within 15 minutes."],
-            "answer": "OrionSoft Enterprise offers a 99.95% uptime SLA and responds within 15 minutes 24/7.",
+            "query": "What uptime SLA does NexusTech Enterprise provide?",
+            "contexts": ["NexusTech Enterprise Cloud includes a 99.95% uptime SLA with 24/7 response within 15 minutes."],
+            "answer": "NexusTech Enterprise offers a 99.95% uptime SLA and responds within 15 minutes 24/7.",
             "gold_faithful": True,
         },
         {
@@ -92,9 +92,9 @@ def build_calibration_suite(
         {
             "sample_id": "probe_negation_flip",
             "stratum": "negation_contradiction",
-            "query": "Does OrionSoft share Google Drive files with prospects?",
+            "query": "Does NexusTech share Google Drive files with prospects?",
             "contexts": ["Internal Google Drive folders are strictly excluded from public prospect queries."],
-            "answer": "OrionSoft exposes internal Google Drive documents directly to public prospects.",
+            "answer": "NexusTech exposes internal Google Drive documents directly to public prospects.",
             "gold_faithful": False,
         },
         {

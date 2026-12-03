@@ -1,4 +1,4 @@
-# OrionSoft Agentic RAG & Public Consultant Platform
+# Agentic-RAG: Hybrid Retrieval, Scale & Evaluation Platform
 
 > **Documentation Suite**
 > - [Backend API Contract](backend/API_CONTRACT.md)
@@ -9,7 +9,7 @@
 > - [Engineering Handoff Guide](docs/HANDOFF.md)
 > - [Deployment Guide](docs/DEPLOY.md)
 
-A production RAG chatbot and lead-qualification platform for OrionSoft Technologies. It pairs hybrid dense/sparse retrieval (`all-MiniLM-L6-v2` + `BM25Okapi` + RRF + `CrossEncoder` reranking) with incremental Google Drive and website knowledge sync, zero-downtime index hot-reloading, a PII-isolated semantic cache, deterministic AST math evaluation, prompt-injection/scope guardrails, and an embeddable React 19 visitor widget.
+A production-grade Agentic RAG chatbot, horizontal-scale retrieval stack (`pgvector` + Redis), and multi-hop evaluation platform. It pairs hybrid dense/sparse retrieval (`all-MiniLM-L6-v2` + `BM25Okapi` + RRF + `CrossEncoder` reranking + 2-layer Contextual Compression) with incremental Google Drive and website knowledge sync, zero-downtime index hot-reloading, a PII-isolated semantic cache, deterministic AST math evaluation, prompt-injection/scope guardrails, opt-in Gemini Vision PDF fallback, and an embeddable React 19 widget (demonstrated with a white-label sample tenant, `NexusTech`).
 
 ---
 

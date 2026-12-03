@@ -6,7 +6,7 @@ export function ChatHeader({ onReset }: { onReset?: () => void }) {
       <div className="os-chat-header__identity">
         <span className="os-chat-header__mark"><Bot aria-hidden="true" /></span>
         <div>
-          <h1 id="orionsoft-chat-title">OrionSoft AI</h1>
+          <h1 id="agentic-chat-title">NexusTech AI</h1>
           <p>Digital Solution Consultant</p>
           <span className="os-online"><i aria-hidden="true" />Online</span>
         </div>

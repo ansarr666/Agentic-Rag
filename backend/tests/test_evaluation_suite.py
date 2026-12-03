@@ -54,14 +54,14 @@ def test_generation_evaluator_llm_judge_claim_decomposition():
     mock_llm.provider = "gemini"
     mock_llm.generate_structured.return_value = {
         "claims": [
-            {"claim": "OrionSoft builds mobile apps.", "verdict": "supported"},
-            {"claim": "OrionSoft guarantees #1 Google rankings.", "verdict": "contradicted"},
+            {"claim": "NexusTech builds mobile apps.", "verdict": "supported"},
+            {"claim": "NexusTech guarantees #1 Google rankings.", "verdict": "contradicted"},
         ]
     }
     res = GenerationEvaluator.evaluate_faithfulness_detailed(
-        answer="OrionSoft builds mobile apps and guarantees #1 Google rankings.",
-        context_chunks=["OrionSoft builds mobile apps. No one can guarantee #1 Google rankings."],
-        query="What does OrionSoft do?",
+        answer="NexusTech builds mobile apps and guarantees #1 Google rankings.",
+        context_chunks=["NexusTech builds mobile apps. No one can guarantee #1 Google rankings."],
+        query="What does NexusTech do?",
         llm=mock_llm,
     )
     assert res.method == "llm_judge"
@@ -73,7 +73,7 @@ def test_decision_evaluator_gates_low_faithfulness_answers():
     """DecisionEvaluator must fail an internal_rag answer with ungrounded/hallucinated facts."""
     case = {
         "id": "case-faith-gate",
-        "query": "What is OrionSoft's warranty period?",
+        "query": "What is NexusTech's warranty period?",
         "expected_route": "internal_rag",
         "expected_tool": "knowledge_search",
         "web_search_allowed": False,
@@ -83,9 +83,9 @@ def test_decision_evaluator_gates_low_faithfulness_answers():
         "decision": "internal_rag",
         "evidence_state": "sufficient",
         "tools_used": ["knowledge_search"],
-        "answer": "OrionSoft offers a 99-year unconditional money-back guarantee on all projects.",
+        "answer": "NexusTech offers a 99-year unconditional money-back guarantee on all projects.",
         "sources": [{"document_id": "Category.pdf", "snippet": "We build custom websites and mobile apps."}],
-        "context_texts": ["OrionSoft builds custom websites, software, and mobile apps for businesses."],
+        "context_texts": ["NexusTech builds custom websites, software, and mobile apps for businesses."],
         "latency_ms": 50.0,
     }
     res = DecisionEvaluator.evaluate_case(case, response)

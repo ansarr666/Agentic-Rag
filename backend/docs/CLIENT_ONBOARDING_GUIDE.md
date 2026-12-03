@@ -27,7 +27,7 @@ To ensure an accurate and rapid launch, please provide the assets listed below:
 ### B. Branding & Visual Identity
 * [ ] **Logo / Icon**: Transparent `.png` or `.svg` (minimum 256x256 px).
 * [ ] **Brand Colors**: Your primary brand hex code (e.g., `#2563eb`) and secondary accent color.
-* [ ] **Assistant Persona**: The name of your AI consultant (e.g., *"Apex Advisor"*, *"Orion AI"*) and preferred tone (e.g., *Professional & Consultative* or *Friendly & Casual*).
+* [ ] **Assistant Persona**: The name of your AI consultant (e.g., *"Apex Advisor"*, *"NexusTech AI"*) and preferred tone (e.g., *Professional & Consultative* or *Friendly & Casual*).
 * [ ] **Starter Prompts**: 3 to 4 quick-select question chips you want first-time visitors to see (e.g., *"What services do you offer?"*, *"Request a quote"*, *"Book a discovery call"*).
 
 ### C. Booking & Sales Team Preferences

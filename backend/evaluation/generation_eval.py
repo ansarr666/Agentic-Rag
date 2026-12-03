@@ -38,7 +38,7 @@ class GenerationEvaluator:
         "those", "have", "been", "were", "will", "would", "could", "should",
         "about", "which", "when", "where", "what", "your", "also", "more", "some",
         "only", "into", "such", "than", "then", "very", "based", "available",
-        "company", "documents", "according", "orionsoft", "technologies",
+        "company", "documents", "according", "nexustech", "technologies",
     }
 
     @staticmethod

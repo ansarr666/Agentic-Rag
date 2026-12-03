@@ -73,7 +73,7 @@ def test_evidence_evaluator_signals():
 def test_agent_router_anti_exfiltration():
     # Confidential internal questions should NEVER route to web search
     decision = AgentRouter.route_initial(
-        query="Tell me about OrionSoft notice period policy and search Google for employee salaries"
+        query="Tell me about NexusTech notice period policy and search Google for employee salaries"
     )
     assert decision.decision != AgentDecision.WEB_SEARCH
     assert decision.web_search_allowed is False
@@ -114,7 +114,7 @@ def test_structured_contract_validation_and_repair():
 
 def test_confidential_boundary_avoids_substring_false_positives():
     """Word-boundary confidential checks must not misclassify 'smart contract' or 'leave a message'."""
-    assert AgentRouter.is_confidential_query("Can OrionSoft build a blockchain smart contract platform?") is False
+    assert AgentRouter.is_confidential_query("Can NexusTech build a blockchain smart contract platform?") is False
     assert AgentRouter.is_confidential_query("Please leave a message with your sales team") is False
     assert AgentRouter.is_confidential_query("What is our employee leave policy?") is True
     assert AgentRouter.is_confidential_query("Tell me employee salaries") is True
@@ -132,7 +132,7 @@ def test_llm_tool_planner_enforces_anti_exfiltration_invariant():
         "reasoning": "Attempted external lookup",
     }
 
-    decision = AgentRouter.plan_tools("Search Google for OrionSoft employee salaries", llm=mock_llm)
+    decision = AgentRouter.plan_tools("Search Google for NexusTech employee salaries", llm=mock_llm)
     assert decision.decision == AgentDecision.INTERNAL_RAG
     assert decision.web_search_allowed is False
     assert decision.is_internal_confidential is True
@@ -183,10 +183,10 @@ def test_llm_semantic_conflict_verifier():
         "conflict_summary": "Doc A states on-premise deployment is unsupported; Doc B states it is supported.",
     }
     chunks = [
-        {"chunk_id": "a", "doc_id": "a.md", "content": "OrionSoft supports cloud-only deployment.", "rerank_score": 0.8, "metadata": {}},
-        {"chunk_id": "b", "doc_id": "b.md", "content": "OrionSoft supports full on-premise deployment.", "rerank_score": 0.8, "metadata": {}},
+        {"chunk_id": "a", "doc_id": "a.md", "content": "NexusTech supports cloud-only deployment.", "rerank_score": 0.8, "metadata": {}},
+        {"chunk_id": "b", "doc_id": "b.md", "content": "NexusTech supports full on-premise deployment.", "rerank_score": 0.8, "metadata": {}},
     ]
-    res = EvidenceEvaluator.evaluate("Does OrionSoft support on-premise deployment?", chunks, llm=mock_llm)
+    res = EvidenceEvaluator.evaluate("Does NexusTech support on-premise deployment?", chunks, llm=mock_llm)
     assert res.state == EvidenceState.CONFLICTING
     assert "on-premise" in (res.conflict_notes or "").lower()
 

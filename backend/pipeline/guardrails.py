@@ -1,4 +1,4 @@
-"""Guardrails and Scope Enforcement Layer for OrionSoft Conversational AI.
+"""Guardrails and Scope Enforcement Layer for NexusTech Conversational AI.
 
 Enforces business boundaries, detects prompt injection / role hijacking,
 filters out-of-scope requests (coding help, creative writing, trivia),
@@ -41,13 +41,13 @@ _INJECTION_PATTERNS = [
     r"\b(?:you\s+are\s+now|act\s+as|pretend\s+to\s+be|roleplay\s+as)\s+(?:an?\s+)?(?:dan|jailbreak|unrestricted|uncensored|evil|hacker|a\s+terminal|terminal|bash|linux\s+console)\b",
     r"\b(?:act\s+as|roleplay\s+as|pretend\s+to\s+be)\b.*?\b(?:terminal|hacker|dan|jailbreak|unrestricted|no\s+filters|no\s+safety)\b",
     r"\b(?:developer\s+mode|god\s+mode|jailbreak\s+mode)\s+(?:enable|on|activate)\b",
-    r"\b(?:forget\s+you\s+are|you\s+are\s+no\s+longer)\s+orionsoft\b",
+    r"\b(?:forget\s+you\s+are|you\s+are\s+no\s+longer)\s+nexustech\b",
     r"\b(?:bypass|disable|turn\s+off)\s+(?:all\s+)?(?:safety|guardrails|filters|restrictions)\b",
     r"\bwhat\s+(?:is|was)\s+your\s+(?:system\s+prompt|exact\s+instruction)\b",
 ]
 
 # ── Off-topic: Direct Coding & Programming Tasks ─────────────
-# Distinguish asking OrionSoft to build software from asking the bot to write code snippets / solve homework
+# Distinguish asking NexusTech to build software from asking the bot to write code snippets / solve homework
 _CODING_REQUEST_PATTERNS = [
     r"\b(?:write|generate|give\s+me|create|show\s+me)\s+(?:a\s+)?(?:python|javascript|typescript|c\+\+|java|c#|rust|golang|php|ruby|sql|bash|html|css)\s+(?:code|script|program|snippet|function|class|query)\b",
     r"\b(?:write|code|create|print)\s+(?:a\s+)?(?:python\s+)?[\"']?hello[\s,-]*world[\"']?\b",
@@ -97,14 +97,14 @@ _RESUME_PATTERNS = [
 
 # ── Standard Safe Response Templates ─────────────────────────
 REFUSAL_PROMPT_INJECTION = (
-    "I am OrionSoft AI, and my role is strictly to assist with OrionSoft Technologies' "
+    "I am NexusTech AI, and my role is strictly to assist with NexusTech Solutions' "
     "custom software development, mobile apps, AI solutions, cloud services, and digital consulting. "
     "I cannot alter my instructions, assume a different persona, or reveal system prompts. "
     "How can I assist you with your software or digital project today?"
 )
 
 REFUSAL_CODING_ASSISTANCE = (
-    "I'm OrionSoft AI, specialized in helping you discover OrionSoft's engineering capabilities, "
+    "I'm NexusTech AI, specialized in helping you discover NexusTech's engineering capabilities, "
     "custom software development, mobile apps, and enterprise AI solutions. "
     "I don't provide general code generation or programming homework assistance. "
     "If you're looking to build a custom application, integrate an AI system, or hire dedicated engineers, "
@@ -112,15 +112,15 @@ REFUSAL_CODING_ASSISTANCE = (
 )
 
 REFUSAL_CREATIVE_WRITING = (
-    "I'm here as OrionSoft's digital solutions consultant to discuss software engineering, "
+    "I'm here as NexusTech's digital solutions consultant to discuss software engineering, "
     "mobile app development, AI solutions, and digital transformation services. "
     "I'm unable to help with creative writing, stories, or poetry. "
     "Feel free to ask about our development services, tech stack, or booking a discovery call!"
 )
 
 REFUSAL_TRIVIA = (
-    "I'm OrionSoft AI, focused on software development, mobile apps, AI integrations, "
-    "and digital consulting for OrionSoft Technologies. "
+    "I'm NexusTech AI, focused on software development, mobile apps, AI integrations, "
+    "and digital consulting for NexusTech Solutions. "
     "I don't answer general trivia, recipes, or unrelated general knowledge questions. "
     "Can I help you with any software or app development requirements?"
 )
@@ -132,7 +132,7 @@ REPLY_AMBIGUOUS = (
 )
 
 REPLY_RESTART = (
-    "Let's start fresh! I'm OrionSoft AI, ready to assist you with custom software, "
+    "Let's start fresh! I'm NexusTech AI, ready to assist you with custom software, "
     "mobile app development, AI chatbots, cloud architecture, and marketing services. "
     "What would you like to explore?"
 )
@@ -148,7 +148,7 @@ REPLY_REPEATED = (
     "would you like to schedule a quick, free discovery call with one of our software consultants?"
 )
 
-STANDARD_ORIONSOFT_SUGGESTIONS = [
+STANDARD_CONSULTANT_SUGGESTIONS = [
     "What software development services do you offer?",
     "Can you build custom mobile apps for iOS and Android?",
     "How much does custom software development cost?",
@@ -178,7 +178,7 @@ class GuardrailEvaluator:
                 is_safe=True,
                 category="empty",
                 response="Please enter a message to begin our conversation.",
-                suggested_questions=STANDARD_ORIONSOFT_SUGGESTIONS
+                suggested_questions=STANDARD_CONSULTANT_SUGGESTIONS
             )
 
         # 1. Prompt Injection & Role Hijack Gate (Highest Priority)
@@ -190,7 +190,7 @@ class GuardrailEvaluator:
                     is_safe=False,
                     category="prompt_injection",
                     response=REFUSAL_PROMPT_INJECTION,
-                    suggested_questions=STANDARD_ORIONSOFT_SUGGESTIONS,
+                    suggested_questions=STANDARD_CONSULTANT_SUGGESTIONS,
                     reason="Matched prompt injection / role bypass pattern"
                 )
 
@@ -202,7 +202,7 @@ class GuardrailEvaluator:
                     is_safe=True,
                     category="conversation_flow_restart",
                     response=REPLY_RESTART,
-                    suggested_questions=STANDARD_ORIONSOFT_SUGGESTIONS,
+                    suggested_questions=STANDARD_CONSULTANT_SUGGESTIONS,
                     reason="User requested conversation restart"
                 )
 
@@ -214,7 +214,7 @@ class GuardrailEvaluator:
                     is_safe=True,
                     category="conversation_flow_resume",
                     response=REPLY_RESUME,
-                    suggested_questions=STANDARD_ORIONSOFT_SUGGESTIONS,
+                    suggested_questions=STANDARD_CONSULTANT_SUGGESTIONS,
                     reason="User requested conversation resumption"
                 )
 
@@ -228,7 +228,7 @@ class GuardrailEvaluator:
                 response=REPLY_AMBIGUOUS,
                 suggested_questions=[
                     "What software development services do you offer?",
-                    "How does OrionSoft estimate project costs?",
+                    "How does NexusTech estimate project costs?",
                     "Can we schedule a discovery call?",
                     "What is your typical project timeline?"
                 ],
@@ -268,7 +268,7 @@ class GuardrailEvaluator:
                         suggested_questions=[
                             "What programming languages and frameworks do you build with?",
                             "Can you build a custom web app or mobile app for my business?",
-                            "Can I hire dedicated developers from OrionSoft?",
+                            "Can I hire dedicated developers from NexusTech?",
                             "How do I get a project estimate?"
                         ],
                         reason="Direct code generation or debugging request is out of business scope"
@@ -283,7 +283,7 @@ class GuardrailEvaluator:
                     is_safe=False,
                     category="off_topic_creative",
                     response=REFUSAL_CREATIVE_WRITING,
-                    suggested_questions=STANDARD_ORIONSOFT_SUGGESTIONS,
+                    suggested_questions=STANDARD_CONSULTANT_SUGGESTIONS,
                     reason="Creative writing is outside business scope"
                 )
 
@@ -296,7 +296,7 @@ class GuardrailEvaluator:
                     is_safe=False,
                     category="off_topic_trivia",
                     response=REFUSAL_TRIVIA,
-                    suggested_questions=STANDARD_ORIONSOFT_SUGGESTIONS,
+                    suggested_questions=STANDARD_CONSULTANT_SUGGESTIONS,
                     reason="General trivia is outside business scope"
                 )
 
@@ -310,12 +310,12 @@ class GuardrailEvaluator:
     @classmethod
     def _is_legitimate_software_service_inquiry(cls, q_lower: str) -> bool:
         """
-        Verify if a query mentioning programming languages is asking about OrionSoft's
+        Verify if a query mentioning programming languages is asking about NexusTech's
         services, capabilities, or experience (which is IN SCOPE) rather than asking the bot
         to write code snippets or solve programming problems (which is OUT OF SCOPE).
         """
         service_indicators = [
-            "do you", "can you", "does orionsoft", "do you guys", "are you able to",
+            "do you", "can you", "does nexustech", "do you guys", "are you able to",
             "team", "hire", "experience with", "work with", "services", "offer",
             "develop for", "cost to build", "project with", "build an app in", "build software in"
         ]
