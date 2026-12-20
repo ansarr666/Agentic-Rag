@@ -1,6 +1,6 @@
 # Agentic RAG Platform — Engineering & Operational Handoff Document
 
-**Document Version:** 1.2.0  
+**Document Version:** 1.3.0  
 **Last Updated:** December 2026  
 **Target Environment:** Production (Linux VM + Nginx + Gunicorn)  
 **Public API Endpoint:** `https://api.example.com`  
@@ -22,6 +22,9 @@ The Agentic RAG Platform is a production-grade enterprise conversational engine 
 7. **Deterministic AST Math Engine**: Compiles numerical questions into isolated Python Abstract Syntax Trees (`ast.AST`) with `eval()` and `exec()` banned.
 8. **Rule 6 Negative Abstention**: Automatically declines to speculate when document evidence is insufficient or conflicting.
 9. **Lead Dispatch & Calendar Invites**: Delivers real-time email notifications on new leads, lead updates, and discovery calls via SMTP (with Resend API fallback), generating 1-click Google Calendar, Outlook, and `.ics` meeting invites.
+10. **Knowledge Sync & Hot Reload**: Google Drive folder and website crawler keep the index current; new indices go live via `data/indices/index_version.txt` without a restart.
+11. **Contextual Compression & Streaming**: Weak chunks and sentences are pruned before generation; replies can stream over SSE (`/api/public/conversation/stream`).
+12. **Optional Scale & Observability**: pgvector vector store, Redis-backed cache and rate limits, Gemini Vision PDF fallback, OpenTelemetry tracing, and Sentry (all off by default; see Section 3).
 
 ---
 
@@ -47,8 +50,7 @@ Configuration is stored in `/home/deploy/Agentic-Rag-backend-/.env`. This file i
 ```ini
 # ── Server & Runtime ──
 PORT=5000
-APP_ENV=production
-LOG_LEVEL=INFO
+FLASK_ENV=production
 APP_VERSION=1.1.0
 ALLOWED_ORIGINS=https://widget.example.com,https://www.example.com
 
@@ -73,11 +75,34 @@ RESEND_API_KEY=
 GEMINI_API_KEY=your_gemini_key
 GROQ_API_KEY=your_groq_key
 OPENAI_API_KEY=your_openai_key
+OPENROUTER_API_KEY=
 
 # ── Persistence ──
 DATABASE_URL=postgresql://...supabase.co...
 RAG_DB_PATH=data/app.db
+
+# ── Knowledge Sync ──
+GOOGLE_SERVICE_ACCOUNT_FILE=secrets/drive-service-account.json
+DRIVE_FOLDER_ID=
+WEBSITE_URL=https://www.example.com
+WEBSITE_WEBHOOK_SECRET=
+
+# ── Optional: Scale & Observability (off by default) ──
+# pgvector store (needs DATABASE_URL); default is local
+VECTOR_STORE_BACKEND=local
+# Redis for shared semantic cache and multi-worker rate limits
+REDIS_URL=
+RATE_LIMIT_STORAGE_URI=
+# Gemini Vision re-read of scanned PDF pages
+MULTIMODAL_INGEST_ENABLED=false
+# Whitelisted web search (Brave: BRAVE_SEARCH_API_KEY)
+TAVILY_API_KEY=
+OTEL_TRACES_ENABLED=false
+OTEL_EXPORTER_OTLP_ENDPOINT=
+SENTRY_DSN=
 ```
+
+See `backend/.env.example` for the full list with defaults.
 
 > [!NOTE]
 > `email_service.py` strips spaces from `SMTP_PASSWORD`. Set `SMTP_USER`, `SMTP_PASSWORD`, and `SALES_NOTIFICATION_EMAIL` in `.env` (or configure `RESEND_API_KEY`); otherwise no email is dispatched.

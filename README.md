@@ -8,6 +8,8 @@
 > - [Technical Requirements Document (TRD)](docs/TRD.md)
 > - [Engineering Handoff Guide](docs/HANDOFF.md)
 > - [Deployment Guide](docs/DEPLOY.md)
+> - [Case Study & Benchmarks](docs/CASE_STUDY.md)
+> - [Client Onboarding Guide](docs/CLIENT_ONBOARDING_GUIDE.md)
 
 A production-grade Agentic RAG chatbot, horizontal-scale retrieval stack (`pgvector` + Redis), and multi-hop evaluation platform. It pairs hybrid dense/sparse retrieval (`all-MiniLM-L6-v2` + `BM25Okapi` + RRF + `CrossEncoder` reranking + 2-layer Contextual Compression) with incremental Google Drive and website knowledge sync, zero-downtime index hot-reloading, a PII-isolated semantic cache, deterministic AST math evaluation, prompt-injection/scope guardrails, opt-in Gemini Vision PDF fallback, and an embeddable React 19 widget (demonstrated with a white-label sample tenant, `NexusTech`).
 
@@ -76,6 +78,12 @@ A production-grade Agentic RAG chatbot, horizontal-scale retrieval stack (`pgvec
    - Dual persistence to PostgreSQL (when `DATABASE_URL` is set) or SQLite (`backend/data/app.db`), plus atomic JSON backups (`leads.json`, `conversations.json`).
    - Sales team email alerts (SMTP primary, Resend fallback) and 1-click Google Calendar, Outlook, and `.ics` discovery call invites.
 
+5. **Scale, Ingestion & Observability (optional, off by default)** ([04_embeddings_and_vector_db.py](backend/pipeline/04_embeddings_and_vector_db.py), [semantic_cache.py](backend/pipeline/semantic_cache.py), [01_ingestion.py](backend/pipeline/01_ingestion.py), [telemetry.py](backend/pipeline/telemetry.py))
+   - `PgVectorStore` (`VECTOR_STORE_BACKEND=pgvector`) moves dense search and RBAC filtering into PostgreSQL.
+   - Redis-backed semantic cache and rate limits (`REDIS_URL`, `RATE_LIMIT_STORAGE_URI`) for multi-worker deployments.
+   - Gemini Vision fallback re-reads scanned PDF pages with fewer than 50 extracted characters (`MULTIMODAL_INGEST_ENABLED=true`).
+   - SSE streaming replies, OpenTelemetry tracing (`OTEL_*`) and Sentry error reporting.
+
 ---
 
 ## Project Layout
@@ -129,6 +137,8 @@ Open `http://localhost:5173/` (visitor chat), `/widget` (embeddable iframe), or 
 docker compose up --build
 ```
 Frontend: `http://localhost:8080` · Backend: `http://localhost:5000`.
+
+Add `--profile scale` to also start PostgreSQL/pgvector and Redis (see [Deployment Guide](docs/DEPLOY.md#optional-scale-profile)).
 
 ---
 

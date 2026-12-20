@@ -35,3 +35,20 @@ The site is at `http://localhost:5173`; `/widget` and `/demo` remain available. 
 From the repository root, run `docker compose up --build`. The frontend is `http://localhost:8080` and the backend is `http://localhost:5000`. Compose mounts `frontend/public/config.js` into the frontend container so the backend URL remains editable, and mounts `backend/data/` to retain data.
 
 The two folders can also be built and deployed separately. Keep the backend CORS origin and frontend `backendUrl` aligned.
+
+## Optional scale profile
+
+`docker compose --profile scale up --build` also starts PostgreSQL with pgvector (port 5432) and Redis (port 6379). To use them, set these in `backend/.env`:
+
+```ini
+VECTOR_STORE_BACKEND=pgvector
+DATABASE_URL=postgresql://postgres:postgres@pgvector:5432/agentic_rag
+REDIS_URL=redis://redis:6379/0
+RATE_LIMIT_STORAGE_URI=redis://redis:6379/0
+```
+
+Change the default Postgres password (`POSTGRES_PASSWORD`) before using this outside a local machine. Without these settings the backend uses the local NumPy vector store and in-memory caches.
+
+## CI
+
+`.github/workflows/ci.yml` runs the backend pytest suite, the offline evaluation and ablation benchmarks, and the frontend lint, route test and build on pushes and pull requests to `main`.

@@ -1,11 +1,11 @@
 # Agentic RAG backend
 
-Flask API for the public website chatbot: visitor chat, lead capture, discovery-call booking, hybrid retrieval, LLM generation, and a Google Drive folder that keeps the knowledge base up to date. This repository does not build or serve React files.
+Flask API for the public website chatbot: visitor chat, lead capture, discovery-call booking, hybrid retrieval, LLM generation, and Google Drive and website sync that keep the knowledge base up to date. This folder does not build or serve React files; the visitor UI lives in `../frontend`.
 
 ## Run locally (Windows PowerShell)
 
 ```powershell
-cd C:\Users\ANAM\Agentic-RAG-backend
+cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -22,13 +22,14 @@ The API listens on `PORT` (default 5000). Check `http://localhost:5000/api/healt
 
 Copy `.env.example` and fill only the values needed for your deployment. The template contains names only. `config/config.yaml` selects model providers, retrieval, and paths. Paths resolve relative to this repository.
 
-- `ALLOWED_ORIGINS`: comma-separated exact frontend origins, for example `http://localhost:5173`. Include every deployed admin/widget origin. The API does not use browser cookies.
-- `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`: server-side provider keys according to `config/config.yaml`. Without the chosen key, the existing grounded generator fallback applies.
+- `ALLOWED_ORIGINS`: comma-separated exact frontend origins, for example `http://localhost:5173`. Include every deployed frontend/widget origin. The API does not use browser cookies.
+- `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`: server-side provider keys according to `config/config.yaml`. Without the chosen key, the existing grounded generator fallback applies.
 - `DATABASE_URL`: PostgreSQL connection string. Without it, SQLite uses `data/app.db`; `RAG_DB_PATH` overrides that path. Leads and conversations are also written to JSON files under `data/`.
 - `GOOGLE_SERVICE_ACCOUNT_FILE`, `DRIVE_FOLDER_ID`: Google Drive knowledge folder (see below). Optional: `DRIVE_SYNC_INTERVAL_MINUTES` (default 15), `DRIVE_MAX_FILE_MB` (default 25), `KNOWLEDGE_SYNC_ENABLED` (default true).
 - `WEBSITE_URL`: website to crawl (unset = website sync off). Optional: `WEBSITE_SYNC_INTERVAL_HOURS` (default 6), `WEBSITE_MAX_PAGES` (300), `WEBSITE_CRAWL_DELAY` (1.0 s), `WEBSITE_WEBHOOK_SECRET` (enables `POST /api/sync-url`), `WEBSITE_LIVE_FETCH` (true), `WEBSITE_LIVE_MAX_AGE_MINUTES` (60), `WEBSITE_CONTACT_URL` (default `<WEBSITE_URL>/contact`), `RATE_LIMIT_SYNC_URL` (30/minute).
-- `SMTP_*`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `OTP_EXPIRE_MINUTES`: email and OTP.
+- `SMTP_*`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `SALES_NOTIFICATION_EMAIL`, `CALENDAR_BOOKING_URL`: email alerts and booking links (SMTP first, Resend fallback).
 - `RATE_LIMIT_*`, `TRUSTED_PROXY_COUNT`, `SENTRY_*`, `PORT`, `WEB_CONCURRENCY`, `GUNICORN_THREADS`: runtime operations.
+- Optional, off by default: `VECTOR_STORE_BACKEND=pgvector` (PostgreSQL pgvector, needs `DATABASE_URL`), `REDIS_URL` / `RATE_LIMIT_STORAGE_URI` (Redis cache and rate limits for several workers), `MULTIMODAL_INGEST_ENABLED` (Gemini Vision for scanned PDF pages), `TAVILY_API_KEY` / `BRAVE_SEARCH_API_KEY` (web search), `OTEL_*` (OpenTelemetry tracing). From the repository root, `docker compose --profile scale up --build` starts local pgvector and Redis containers.
 
 Keep `data/`, `documents/`, and `evaluation/results/` on persistent storage. Existing local visitor records and OAuth state were deliberately not copied from the original repository into Git; migrate them privately if needed.
 
@@ -68,5 +69,9 @@ See [API_CONTRACT.md](API_CONTRACT.md). Only the public visitor endpoints (`/api
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+The config loader reads `.env`, so tests pick it up. Use a non-production `.env` (no real SMTP or Resend credentials) when running them, or real emails may be sent.
+
+Offline evaluation: `python evaluation/run_eval.py --offline`, `python evaluation/ablation_study.py`, and the HotpotQA benchmark described in the root README.
 
 `Dockerfile` builds this API alone and starts `python start.py`. Pass environment variables at deployment, expose port 5000 or `PORT`, configure `ALLOWED_ORIGINS`, and mount persistent data. The repository has no frontend build dependency.

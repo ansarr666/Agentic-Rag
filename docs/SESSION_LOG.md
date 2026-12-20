@@ -1,4 +1,7 @@
 # Agentic RAG — Full Session Progress Log
+
+> [!NOTE]
+> **Historical record (2026-09-28).** This log describes the project as it was on that date. Several items were changed later: the OTP verification flow and its endpoints were removed (the `otp_codes` table remains but is unused), email now goes through SMTP first with Resend as fallback, and the code moved into `backend/` and `frontend/`. For the current system see [README](../README.md), [TRD](TRD.md) and [HANDOFF](HANDOFF.md).
 **Date**: 2026-09-28  
 **Project**: Agentic RAG Platform
 

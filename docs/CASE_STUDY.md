@@ -106,7 +106,7 @@ Arithmetic calculations (e.g., *"If our cloud budget is $184,500 and we reduce s
 - This contract guarantees that ungrounded speculation cannot reach the user.
 
 ### E. Verified Lead Qualification & 1-Click Calendar Booking
-- **Prospect Verification**: Captures prospect name, company, and email with automated syntax validation, disposable domain filtering (30+ providers blocked), and live DNS domain existence checks.
+- **Prospect Verification**: Captures prospect name, company, and email with automated syntax validation, disposable domain filtering (50+ providers blocked), and live DNS domain existence checks.
 - **Real-Time Executive Dispatch**: Verified inquiries are instantly dispatched to sales leadership inboxes with an AI conversational summary.
 - **High-Intent Discovery Call Booking**: Automatically identifies intent in conversation turns, prompts for contact info, persists records to Supabase PostgreSQL (with local SQLite dual-write backup), and produces 1-click **Google Calendar** and **Outlook / Office 365** web links and RFC 5545 **.ics** invites.
 
